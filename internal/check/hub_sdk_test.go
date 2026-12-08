@@ -40,8 +40,8 @@ func stubHub(t *testing.T) (*SDKHub, *[]string) {
 		case p == "/api/space/"+spaceID+"/release":
 			// Out of order, as the server may return them.
 			w.Write([]byte(`[
-				{"Release":{"ReleaseNum":2,"ManifestDigest":"sha256:m2","Published":true}},
-				{"Release":{"ReleaseNum":3,"ManifestDigest":"sha256:m3","Published":false}},
+				{"Release":{"ReleaseNum":2,"ManifestDigest":"sha256:m2","Published":true,"UnitCount":1}},
+				{"Release":{"ReleaseNum":3,"ManifestDigest":"sha256:m3","Published":false,"UnitCount":1}},
 				{"Release":{"ReleaseNum":1,"ManifestDigest":"sha256:m1","Published":true}}]`))
 		case p == "/api/space/"+spaceID+"/attestation":
 			if strings.Contains(string(body), `"Note":"nothing released"`) {
@@ -133,7 +133,7 @@ func TestSDKHubListsReleases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []HubRelease{{2, "sha256:m2", true}, {3, "sha256:m3", false}, {1, "sha256:m1", true}}
+	want := []HubRelease{{2, "sha256:m2", true, 1}, {3, "sha256:m3", false, 1}, {1, "sha256:m1", true, 0}}
 	if len(rs) != len(want) {
 		t.Fatalf("releases = %+v", rs)
 	}

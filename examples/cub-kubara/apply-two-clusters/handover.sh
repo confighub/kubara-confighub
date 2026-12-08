@@ -153,12 +153,15 @@ first_release() {
     fi
   done
 }
-# released <space>...: each Space has a published release. Once it has, later
-# changes go through the platform's own change orders, not this script.
+# released <space>...: each Space has a published release that bundles a Unit.
+# Once it has, later changes go through the platform's own change orders, not
+# this script. From ConfigHub v0.11.26 a Space gets an empty release, of no
+# Units, when step 2 gives it a release Target. It deploys nothing, so it does
+# not count: Argo CD reading it would delete everything Git deployed.
 released() {
   local s
   for s in "$@"; do
-    [ "$(cub release list --space "$s" -o 'jq=[.[]|select(.Release.Published)]|length')" -gt 0 ] || return 1
+    [ "$(cub release list --space "$s" -o 'jq=[.[] | select(.Release.Published and (.Release.UnitCount // 0) > 0)] | length')" -gt 0 ] || return 1
   done
 }
 publish() {
@@ -300,6 +303,12 @@ if [ -n "$waiting" ]; then
 fi
 
 step "5/6 Hand the hub to ConfigHub (your hub cluster)"
+# Each variant must have a release that holds its Unit: an empty one, as
+# ConfigHub publishes when a Space gets its release Target, would make Argo CD
+# delete everything Git deployed.
+for space in kx-traefik-hub kx-traefik-edge kx-homer-dashboard-hub kx-argo-cd-hub; do
+  released "$space" || { echo "$space has no release that holds its Unit yet, so the hub is not switched. Run handover.sh again."; exit 1; }
+done
 # Kubara's ApplicationSets prune. Before any Application switches, compare
 # what each one manages today with the release it will read, and stop if
 # Argo CD would delete anything.

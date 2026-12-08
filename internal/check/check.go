@@ -289,6 +289,10 @@ func judgeRelease(r *Result, a *application, hub Hub) error {
 		return nil
 	}
 	r.Release = latest.Num
+	if latest.Units == 0 {
+		r.Problems = append(r.Problems, fmt.Sprintf("the latest release, %d, holds nothing: it is the empty one ConfigHub publishes when a Space gets its release Target, so the variant has not been released", r.Release))
+		return nil
+	}
 	if a.Status.Sync.Revision != latest.ManifestDigest {
 		r.Problems = append(r.Problems, fmt.Sprintf("Argo CD runs %s, and the latest release, %d, is %s", short(a.Status.Sync.Revision), r.Release, short(latest.ManifestDigest)))
 	}

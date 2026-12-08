@@ -34,7 +34,7 @@ const appset = `{"items":[{"spec":{"template":{"spec":{"source":{"repoURL":"oci:
 func releases(digests ...string) []HubRelease {
 	var rs []HubRelease
 	for i, d := range digests {
-		rs = append(rs, HubRelease{Num: i + 1, ManifestDigest: d, Published: true})
+		rs = append(rs, HubRelease{Num: i + 1, ManifestDigest: d, Published: true, Units: 1})
 	}
 	return rs
 }
@@ -192,6 +192,23 @@ func TestCheckWantsARelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(strings.Join(results[0].Problems, ""), "published no release") {
+		t.Errorf("hub = %+v", results[0])
+	}
+}
+
+// From ConfigHub v0.11.26 a Space gets an empty release when it gets a release
+// Target. Argo CD runs it, synced and healthy, and deploys nothing: that is a
+// variant that has not been released, not a pass.
+func TestCheckFailsTheEmptyInitialRelease(t *testing.T) {
+	f := &fake{
+		apps:     []string{app("lab-hub-metrics-server", "lab-metrics-server-lab-hub", "sha256:e0")},
+		releases: map[string][]HubRelease{"lab-metrics-server-lab-hub": {{Num: 1, ManifestDigest: "sha256:e0", Published: true}}},
+	}
+	results, err := Check(lab, f.run, f, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if results[0].Passed() || !strings.Contains(strings.Join(results[0].Problems, ""), "the latest release, 1, holds nothing") {
 		t.Errorf("hub = %+v", results[0])
 	}
 }

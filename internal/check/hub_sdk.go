@@ -90,7 +90,7 @@ func (h *SDKHub) Releases(space string) ([]HubRelease, error) {
 		if er.Release == nil {
 			continue
 		}
-		out = append(out, HubRelease{Num: int(er.Release.ReleaseNum), ManifestDigest: er.Release.ManifestDigest, Published: er.Release.Published})
+		out = append(out, HubRelease{Num: int(er.Release.ReleaseNum), ManifestDigest: er.Release.ManifestDigest, Published: er.Release.Published, Units: int(er.Release.UnitCount)})
 	}
 	return out, nil
 }

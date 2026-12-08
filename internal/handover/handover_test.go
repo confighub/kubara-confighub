@@ -256,6 +256,17 @@ func TestWriteHandoverScript(t *testing.T) {
 		!strings.Contains(script, "cub channel delete kx-targets/argobot --quiet") {
 		t.Error("handover.sh removes argobot from the hub, installs k8sbot, and once k8sbot reports, drops argobot's Channel and account")
 	}
+	// From ConfigHub v0.11.26 a Space gets an empty release when step 2 gives
+	// it a release Target. Only a release that bundles a Unit counts, and the
+	// hub is not switched while any variant has only the empty one: Argo CD
+	// would delete everything Git deployed.
+	if !strings.Contains(script, `select(.Release.Published and (.Release.UnitCount // 0) > 0)`) {
+		t.Error("released must not count the empty release a Space gets with its release Target")
+	}
+	guard := strings.Index(script, `released "$space" || { echo "$space has no release that holds its Unit yet`)
+	if guard < 0 || guard > strings.Index(script, "would_prune edge-traefik") || guard < strings.Index(script, `step "5/6`) {
+		t.Error("step 5 checks that every variant has a release holding its Unit before it changes the hub")
+	}
 	if !strings.Contains(script, `select(.LiveStatus.Reporter == "k8sbot"`) {
 		t.Error("handover.sh waits for a status k8sbot wrote, not one an earlier bot left")
 	}

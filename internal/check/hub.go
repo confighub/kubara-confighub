@@ -18,6 +18,10 @@ type HubRelease struct {
 	Num            int
 	ManifestDigest string
 	Published      bool
+	// Units is how many Units the release bundles. From ConfigHub v0.11.26 a
+	// Space gets an empty release, of no Units, when it gets a release Target,
+	// so that Argo CD finds an artifact before the first real release.
+	Units int
 }
 
 // Attestation is a verdict recorded on one revision of each Unit in a Space.
