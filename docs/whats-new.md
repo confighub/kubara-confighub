@@ -5,6 +5,69 @@ ConfigHub, without changing how Kubara works. Each Kubara component gets a base,
 gets a variant, and after handover Kubara's hub delivers only what each
 stage approved. The [guide](user/cub-kubara.md) is the full walkthrough.
 
+## 0.6.0, 2026-12-08
+
+**Upgrade now if you use hub.confighub.com, or any ConfigHub from v0.10 on.**
+On those, the `handover.sh` that 0.5 writes stops at step 2 with
+`unknown command "set-target" for "cub unit"`: ConfigHub v0.10 took the Target
+off Units. 0.6.0 also lets an agent run the scripts, and installs k8sbot,
+argobot's new name.
+
+```bash
+cub plugin upgrade kubara-confighub
+cub kubara apply <kubara-dir> --out <dir>
+cub kubara handover <kubara-dir> --out <dir>
+```
+
+Use the same `--prefix`, `--stages` and `--gateway` as before. Then run
+`apply.sh` and `handover.sh` from `<dir>` as before. On a hub you handed over
+with 0.5 or earlier, run `handover.sh` again: it moves the hub from argobot to
+k8sbot.
+
+What changed:
+
+- **Each variant Space names its release Target.** `handover.sh` sets
+  `--release-target` on each variant Space, and each Unit takes it. It no
+  longer runs `cub unit set-target`, which cub v0.10 removed.
+- **The empty first release does not count.** From ConfigHub v0.11.26 a
+  Space gets an empty release, of no Units, when it gets a release Target.
+  `handover.sh` counts a variant as released only when a release holds its
+  Unit, and before it changes the hub it stops if any variant has only the
+  empty one: Argo CD reading it would delete what Git deployed.
+  `cub kubara check` fails a cluster whose newest release holds nothing,
+  where it passed it before as synced and healthy. A development build of
+  0.6.0 without this fix took cert-manager, traefik and metrics-server off
+  the kind lab's spoke; the released 0.5 never got that far on v0.10 or later.
+- **Agents can run the scripts.** From ConfigHub v0.11.31, with
+  `CONFIGHUB_AGENT` set, `cub` refuses a write that does not say why it is
+  made. `apply.sh` left it off `cub variant create`, and off the
+  `cub changeorder create` it prints at the end. Every write in `apply.sh`,
+  `handover.sh` and `handback.sh` now gives `--change-desc` or
+  `--description`, and so does every command they print. So does the kind
+  lab's `run.sh`. A test checks each script, and the guides, against the
+  commands `cub` v0.11.33 requires it for.
+- **k8sbot replaces argobot.** argobot is now called k8sbot, and gets no new
+  releases. `handover.sh` installs `ghcr.io/confighub/k8sbot:v0.2.14`, the
+  release `cub cluster` installs. It reads the same environment variables.
+  The names change: the namespace `k8sbot`, the Secret `k8sbot-secrets`, the
+  Role `k8sbot-argocd`, the Channel `<prefix>-targets/k8sbot`, and the service
+  account `<prefix>-k8sbot`. Live status now says `Reporter: k8sbot`.
+- **Moving a hub from argobot.** Run `handover.sh` again. It removes the
+  `argobot` namespace and Role from the hub, installs k8sbot, and waits until
+  k8sbot has reported each variant Space. Then it deletes argobot's Channel
+  `<prefix>-targets/argobot` and its service account `<prefix>-argobot`, with
+  its keys. `handback.sh` removes either bot, and either account's keys.
+- **The kind lab's `down.sh` deletes the lab's Components too**, and the
+  `<prefix>-k8sbot` service account. Spaces are deleted with
+  `--recursive-force`, because a release puts a delete gate on each Unit it
+  deploys (ConfigHub v0.11.27).
+- The ConfigHub SDK it is built with moves to v0.11.33, which needs Go 1.26.
+
+Checked live on the kind lab against hub.confighub.com (ConfigHub v0.11.33),
+with `CONFIGHUB_AGENT` set: `apply.sh`, `handover.sh` and all of `run.sh`, a
+hub moved from argobot v0.2.3 to k8sbot, and `handback.sh`. See the
+[run of 2026-12-08](../examples/kind-lab/run-v011-2026-12-08.log).
+
 ## 0.5.2, 2026-10-26
 
 **Credentials are no longer copied into an annotation.** `handover.sh` wrote

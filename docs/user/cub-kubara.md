@@ -488,6 +488,13 @@ rollout workflow, stage by stage, with argo-cd last. In each stage it
 promotes, approves and publishes. That first release holds what Git already
 delivers.
 
+From ConfigHub v0.11.26, a Space gets an empty release when it gets a release
+Target, so that Argo CD finds an artifact before the first real one. The
+script does not count it as released. Before step 5 changes the hub, it checks
+that each variant has a release that holds its Unit, and stops if one does
+not: Argo CD reading an empty release would delete everything Git deployed.
+`cub kubara check` fails a cluster whose newest release is that empty one.
+
 **Who approves the first releases.** By default, `handover.sh` approves every
 stage, prod included, as the person who runs it. To leave a stage to someone
 else, name the stages the script may approve:
@@ -618,7 +625,11 @@ they were found, and the [kind lab](../../examples/kind-lab/README.md) to run it
 yourself. The [run of 2026-09-30](../../examples/kind-lab/run-2026-09-30.log)
 adds argobot: each variant Space got its live status, and a stage gated on
 `Healthy` refused a release that left dev Degraded. Since 0.4.0 the live
-status is on each release, not on the Space.
+status is on each release, not on the Space. The
+[run of 2026-12-08](../../examples/kind-lab/run-v011-2026-12-08.log) is the
+whole story against hub.confighub.com on ConfigHub v0.11.33, run as an agent
+runs it, with k8sbot. It then moves a hub from argobot to k8sbot, and hands it
+back to Git.
 
 ## Change the platform after handover
 
@@ -763,9 +774,9 @@ NUM    TAG                                                    PUBLISHED    DIGES
 ```
 
 ```json
-{"Reporter":"argobot","DataSource":"hub-metrics-server","Sync":"Synced","Health":"Healthy","Operation":"Succeeded",
+{"Reporter":"k8sbot","DataSource":"hub-metrics-server","Sync":"Synced","Health":"Healthy","Operation":"Succeeded",
  "ReporterSync":"Synced","ReporterHealth":"Healthy","ReporterOperation":"Succeeded",
- "Message":"successfully synced (all tasks run)","ObservedAt":"2026-10-09T16:59:10.449947714Z"}
+ "Message":"successfully synced (all tasks run)","ObservedAt":"2026-12-08T09:55:45.513764757Z"}
 ```
 
 k8sbot finds the Space from the Application's source,

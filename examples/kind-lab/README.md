@@ -30,6 +30,8 @@ accounts, then the reinstall case and handback.sh. The
 [run of 2026-12-08](run-v011-2026-12-08.log) is the story against
 hub.confighub.com on ConfigHub v0.11.33, with `cub kubara` 0.6.0 and k8sbot,
 argobot's new name. It ran with `CONFIGHUB_AGENT` set, as an agent runs it.
+It then moves a hub from argobot v0.2.3 to k8sbot by running `handover.sh`
+again, and hands the hub back to Git.
 
 
 ## What you need
