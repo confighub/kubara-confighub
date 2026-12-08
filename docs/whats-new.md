@@ -11,7 +11,9 @@ stage approved. The [guide](user/cub-kubara.md) is the full walkthrough.
 On those, the `handover.sh` that 0.5 writes stops at step 2 with
 `unknown command "set-target" for "cub unit"`: ConfigHub v0.10 took the Target
 off Units. 0.6.0 also lets an agent run the scripts, and installs k8sbot,
-argobot's new name.
+argobot's new name. 0.6.0's `handover.sh` needs ConfigHub v0.10 or newer,
+where a Unit takes its Space's release Target; on ConfigHub v0.9, stay on
+0.5.2.
 
 ```bash
 cub plugin upgrade kubara-confighub
