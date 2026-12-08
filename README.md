@@ -71,6 +71,11 @@ This repository has three things:
 cub plugin install confighub/kubara-confighub
 ```
 
+Already installed? `cub plugin upgrade kubara-confighub` moves it to the
+newest release. Use 0.6.0 or newer with hub.confighub.com, or any ConfigHub
+from v0.10 on: the `handover.sh` that 0.5 writes stops there. See
+[what's new](docs/whats-new.md).
+
 | Command | What it does |
 | --- | --- |
 | `cub kubara services` | Lists Kubara's catalog services, with the ConfigHub Workshop's evidence for each chart. **Offline.** |
@@ -171,6 +176,9 @@ changes the hub, and it checks first. For each Application, it compares what
 Argo CD manages today with the release it is about to read, and stops if Argo
 CD would delete anything. Then it points each ApplicationSet at the cluster's
 approved release in ConfigHub, and waits until every Application reads it.
+Last, it installs [k8sbot](https://github.com/confighub/k8sbot), which records
+each Application's sync and health on the release it runs. On a hub an earlier
+version handed over, it replaces argobot, k8sbot's old name.
 
 ![handover.sh step 5 on the kind lab: all 8 Applications prune nothing, the AppProject and 5 ApplicationSets are applied and their Git sources removed, a sync Argo CD started from Git is stopped, and every Application then reads its own cluster's release from oci://oci.hub.confighub.com.](docs/images/cub-kubara/kind-lab-04-handover.png)
 
@@ -274,6 +282,11 @@ can do the work:
 
 **Approval stays with people.** Each stage's release waits for
 `cub variant approve`, and ConfigHub refuses a stage out of order.
+
+**The scripts say why.** With `CONFIGHUB_AGENT` set, `cub` refuses a write that
+does not say why it is made (ConfigHub v0.11.31). Each write in `apply.sh`,
+`handover.sh` and `handback.sh` gives that reason, so an assistant can run
+them.
 
 ### 10. Use your Kubara platform as a stack
 

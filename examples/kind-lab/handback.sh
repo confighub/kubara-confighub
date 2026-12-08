@@ -68,9 +68,9 @@ echo
 echo "metrics-server runs $(replicas "$HUB_CONTEXT") replica(s) on $HUB and $(replicas "$SPOKE_CONTEXT") on $SPOKE, as Git holds."
 secrets > secrets.after
 managed > managed.after
-# handback removes two Secrets of its own: argobot's credential and the gateway's.
-grep -v -e ' argobot/argobot-secrets ' -e " argocd/confighub-$PREFIX-targets " secrets.before > secrets.kept || true
-echo "handback removed argobot's credential and the gateway's:"
+# handback removes two Secrets of its own: k8sbot's credential and the gateway's.
+grep -v -e ' k8sbot/k8sbot-secrets ' -e ' argobot/argobot-secrets ' -e " argocd/confighub-$PREFIX-targets " secrets.before > secrets.kept || true
+echo "handback removed k8sbot's credential and the gateway's:"
 diff secrets.before secrets.kept | sed -n 's/^< \([^ ]*\) \([^ ]*\) .*/  \1 \2/p' || true
 if diff secrets.kept secrets.after >/dev/null; then
   echo "Every other Secret on both clusters, $(wc -l < secrets.after | tr -d ' '), is unchanged, values included."
@@ -85,7 +85,7 @@ else
 fi
 added=$(comm -13 managed.before managed.after)
 [ -z "$added" ] || { echo "Objects they manage now and did not before (Helm hooks Git's syncs run):"; echo "$added" | sed 's/^/  /'; }
-run kubectl --context "$HUB_CONTEXT" get namespace argobot --ignore-not-found
+run kubectl --context "$HUB_CONTEXT" get namespace k8sbot argobot --ignore-not-found
 
 section "4. A new commit in Git reaches the hub"
 mkdir -p "platform/platform-configs/$HUB/helm/metrics-server"

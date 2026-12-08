@@ -102,17 +102,17 @@ approval_is kx-homer-dashboard-base rollout true || echo '{"AttestationPrerequis
 take_generated kx-homer-dashboard-base homer-dashboard homer-dashboard/base.yaml 'Kubara'\''s homer-dashboard as generated for hub, from general 3.0.0'
 
 step "2/2 A variant per cluster, holding that cluster's own render"
-cub variant create hub kx-bootstrap-crds-base --stage dev --space-pattern template:kx-bootstrap-crds-hub --allow-exists --quiet >/dev/null
+cub variant create hub kx-bootstrap-crds-base --stage dev --space-pattern template:kx-bootstrap-crds-hub --change-desc 'The hub variant of kx-bootstrap-crds-base, which the dev stage releases' --allow-exists --quiet >/dev/null
 echo 'kx-bootstrap-crds-hub: the base is this cluster'\''s render'
-cub variant create edge kx-bootstrap-crds-base --stage prod --space-pattern template:kx-bootstrap-crds-edge --allow-exists --quiet >/dev/null
+cub variant create edge kx-bootstrap-crds-base --stage prod --space-pattern template:kx-bootstrap-crds-edge --change-desc 'The edge variant of kx-bootstrap-crds-base, which the prod stage releases' --allow-exists --quiet >/dev/null
 echo 'kx-bootstrap-crds-edge: Kubara renders it the same as on hub; no change to record'
-cub variant create hub kx-traefik-base --stage dev --space-pattern template:kx-traefik-hub --allow-exists --quiet >/dev/null
+cub variant create hub kx-traefik-base --stage dev --space-pattern template:kx-traefik-hub --change-desc 'The hub variant of kx-traefik-base, which the dev stage releases' --allow-exists --quiet >/dev/null
 echo 'kx-traefik-hub: the base is this cluster'\''s render'
-cub variant create edge kx-traefik-base --stage prod --space-pattern template:kx-traefik-edge --allow-exists --quiet >/dev/null
+cub variant create edge kx-traefik-base --stage prod --space-pattern template:kx-traefik-edge --change-desc 'The edge variant of kx-traefik-base, which the prod stage releases' --allow-exists --quiet >/dev/null
 take_render kx-traefik-edge traefik traefik/edge.yaml 'Kubara'\''s values for edge'
-cub variant create hub kx-argo-cd-base --stage dev --space-pattern template:kx-argo-cd-hub --allow-exists --quiet >/dev/null
+cub variant create hub kx-argo-cd-base --stage dev --space-pattern template:kx-argo-cd-hub --change-desc 'The hub variant of kx-argo-cd-base, which the dev stage releases' --allow-exists --quiet >/dev/null
 echo 'kx-argo-cd-hub: the base is this cluster'\''s render'
-cub variant create hub kx-homer-dashboard-base --stage dev --space-pattern template:kx-homer-dashboard-hub --allow-exists --quiet >/dev/null
+cub variant create hub kx-homer-dashboard-base --stage dev --space-pattern template:kx-homer-dashboard-hub --change-desc 'The hub variant of kx-homer-dashboard-base, which the dev stage releases' --allow-exists --quiet >/dev/null
 echo 'kx-homer-dashboard-hub: the base is this cluster'\''s render'
 
 step "Done"
@@ -129,7 +129,11 @@ if [ "${#proposed[@]}" -gt 0 ]; then
     echo "  cub release publish <variant space> --revision ChangeOrder:$base/$order"
   done
 else
-  echo "To change the platform: edit a base, promote the change stage by stage with"
-  echo "  cub changeorder create ... then cub variant promote and cub variant approve."
+  echo "To change the platform: edit a base, then take the change through the stages"
+  echo "in a change order that says why it is made:"
+  echo "  cub changeorder create --space <base> <name> --change-workflow <base>/rollout --description '<why>'"
+  echo "  cub variant promote --change-order <base>/<name> --target-stage <stage>"
+  echo "  cub variant approve --change-order <base>/<name> --stage <stage>"
+  echo "  cub release publish <variant space> --revision ChangeOrder:<base>/<name>"
 fi
 echo "Before handover, Kubara's hub delivers from Git; handover points it at approved releases."

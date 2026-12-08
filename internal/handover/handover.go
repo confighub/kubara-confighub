@@ -28,7 +28,7 @@ type Options struct {
 	Out     string
 	Gateway string // --gateway: a host, or an http:// URL for a plain-HTTP registry
 	Render  HubRender
-	// ConfigHubURL is the address argobot reaches ConfigHub at from the hub.
+	// ConfigHubURL is the address k8sbot reaches ConfigHub at from the hub.
 	// Empty means the server of cub's current context, which is right unless
 	// the hub reaches ConfigHub by another name, as a kind cluster reaches a
 	// ConfigHub on your own machine.
@@ -139,7 +139,7 @@ func Write(p plan.Plan, opts Options) (Result, error) {
 	if err := os.MkdirAll(filepath.Join(opts.Out, unitArgoCD), 0o755); err != nil {
 		return res, err
 	}
-	if err := os.WriteFile(filepath.Join(opts.Out, "argobot.yaml"), []byte(argobotManifest(p.Prefix+"-targets")), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(opts.Out, "k8sbot.yaml"), []byte(k8sbotManifest(p.Prefix+"-targets")), 0o644); err != nil {
 		return res, err
 	}
 	stageOf := map[string]string{}
@@ -171,7 +171,7 @@ func Write(p plan.Plan, opts Options) (Result, error) {
 	line("for space in %s; do", strings.Join(spaces, " "))
 	line(`  cub space get "$space" --quiet >/dev/null 2>&1 || { echo "$space is missing: run apply.sh first"; exit 1; }`)
 	line("done")
-	line("# Service accounts, which the Targets grant and argobot runs as, came with")
+	line("# Service accounts, which the Targets grant and k8sbot runs as, came with")
 	line("# cub and ConfigHub %s.", MinimumCub)
 	line("# A build that names no version is let through.")
 	line("# awk reads all of what cub prints: ending early would end cub with a broken")
@@ -193,7 +193,7 @@ func Write(p plan.Plan, opts Options) (Result, error) {
 	line("# Two service accounts, neither with a role in the organization:")
 	line("# - %s, which Argo CD pulls the gateway with: View finds each Target,", pull)
 	line("#   ViewChildren pulls the releases published for it;")
-	line("# - %s, which argobot runs as: the same, and EditChildren, which is what", bot)
+	line("# - %s, which k8sbot runs as: the same, and EditChildren, which is what", bot)
 	line("#   lets it record a release's live status.")
 	line("# Two, so that the token in Argo CD's repository Secret cannot write live status.")
 	line("cub serviceaccount create %s --allow-exists --quiet", pull)
@@ -209,10 +209,11 @@ func Write(p plan.Plan, opts Options) (Result, error) {
 
 	line("")
 	line(`step "2/6 Each variant releases to its own cluster's Target"`)
+	line("# From ConfigHub v0.10 a Unit is released to its Space's release Target, so")
+	line("# setting that on the Space sets it on each Unit.")
 	for _, c := range comps {
 		for _, v := range c.Variants {
-			line("cub unit set-target --space %s %s %s/%s --quiet", v.Space, c.Name, targets, v.Cluster)
-			line(`cub space update %s --release-target %s/%s --quiet`, v.Space, targets, v.Cluster)
+			line(`cub space update --patch %s --release-target %s/%s --quiet`, v.Space, targets, v.Cluster)
 		}
 	}
 
@@ -290,6 +291,12 @@ func Write(p plan.Plan, opts Options) (Result, error) {
 
 	line("")
 	line(`step "5/6 Hand the hub to ConfigHub (your hub cluster)"`)
+	line("# Each variant must have a release that holds its Unit: an empty one, as")
+	line("# ConfigHub publishes when a Space gets its release Target, would make Argo CD")
+	line("# delete everything Git deployed.")
+	line("for space in %s; do", strings.Join(variantSpacesOf(comps), " "))
+	line(`  released "$space" || { echo "$space has no release that holds its Unit yet, so the hub is not switched. Run handover.sh again."; exit 1; }`)
+	line("done")
 	line("# Kubara's ApplicationSets prune. Before any Application switches, compare")
 	line("# what each one manages today with the release it will read, and stop if")
 	line("# Argo CD would delete anything.")
@@ -401,66 +408,69 @@ func Write(p plan.Plan, opts Options) (Result, error) {
 	line("done")
 	line(`[ "$left" = 0 ] || { echo "Some Applications do not read ConfigHub yet. Re-run this script once the hub is idle."; exit 1; }`)
 
-	var variantSpaces []string
-	for _, c := range comps {
-		for _, v := range c.Variants {
-			variantSpaces = append(variantSpaces, v.Space)
-		}
-	}
+	variantSpaces := variantSpacesOf(comps)
 	line("")
-	line(`step "6/6 argobot records each Application's live status on the release it synced"`)
-	keyDesc := fmt.Sprintf("argobot on Kubara's hub, %s", p.Prefix)
-	line("# argobot runs as %s, which step 1 gave EditChildren on each Target, and", bot)
-	line("# hears of each published release on the Channel %s/argobot.", targets)
+	line(`step "6/6 k8sbot records each Application's live status on the release it synced"`)
+	keyDesc := fmt.Sprintf("k8sbot on Kubara's hub, %s", p.Prefix)
+	old := oldBotAccount(p.Prefix)
+	line("# A hub that cub kubara 0.5 or earlier handed over runs argobot, k8sbot's old")
+	line("# name. Two bots would sync and report the same Applications, so argobot")
+	line("# leaves the hub first, with its namespace, which holds its key.")
+	line(`if k get namespace %s >/dev/null 2>&1; then`, argobotNamespace)
+	line(`  k delete namespace %s >/dev/null && echo "removed argobot from the hub: k8sbot takes its place"`, argobotNamespace)
+	line("fi")
+	line("k -n %s delete role,rolebinding %s --ignore-not-found", argoNamespace, argobotRole)
+	line("# k8sbot runs as %s, which step 1 gave EditChildren on each Target, and", bot)
+	line("# hears of each published release on the Channel %s/%s.", targets, k8sbotChannel)
 	line("# A Channel made for an earlier %s, deleted and made again since, names", bot)
 	line("# that account's old identity. Adding the new one takes Claim on the Channel,")
 	line("# which its maker does not have, so such a Channel is made again instead.")
 	line(`bot_uid=$(cub serviceaccount get %s -o jq=.ServiceAccount.UserID | tr -d '"')`, bot)
-	line(`make_channel() { echo '[{"EventTypes":["release.published"]}]' | cub channel create argobot --space %s --subscriptions - --permission Claim:serviceaccount:%s --quiet; }`, targets, bot)
-	line(`if claims=$(cub channel get %s/argobot -o 'jq=.Channel.Permissions.Claim.UserIDs // {} | keys | join(" ")' 2>/dev/null); then`, targets)
+	line(`make_channel() { echo '[{"EventTypes":["release.published"]}]' | cub channel create %s --space %s --subscriptions - --permission Claim:serviceaccount:%s --quiet; }`, k8sbotChannel, targets, bot)
+	line(`if claims=$(cub channel get %s/%s -o 'jq=.Channel.Permissions.Claim.UserIDs // {} | keys | join(" ")' 2>/dev/null); then`, targets, k8sbotChannel)
 	line(`  case " $(printf '%%s' "$claims" | tr -d '"') " in`)
 	line(`    *" $bot_uid "*) ;;`)
-	line(`    *) cub channel update %[1]s/argobot --patch --permission Claim:serviceaccount:%[2]s --quiet 2>/dev/null || { cub channel delete %[1]s/argobot --quiet && make_channel; } ;;`, targets, bot)
+	line(`    *) cub channel update %[1]s/%[3]s --patch --permission Claim:serviceaccount:%[2]s --quiet 2>/dev/null || { cub channel delete %[1]s/%[3]s --quiet && make_channel; } ;;`, targets, bot, k8sbotChannel)
 	line("  esac")
 	line("else")
 	line("  make_channel")
 	line("fi")
 	line("# Its credential is a key of %s; ConfigHub keeps only the public half. A key", bot)
-	line("# argobot's Secret already holds is kept while ConfigHub still lists it. One it")
+	line("# k8sbot's Secret already holds is kept while ConfigHub still lists it. One it")
 	line("# no longer lists, after the account was deleted and made again say, is")
 	line("# replaced, and so are keys this script added earlier for this hub.")
-	line(`k create namespace %s --dry-run=client -o yaml | k apply -f - >/dev/null`, argobotNamespace)
-	line(`key=$(k -n %s get secret %s -o jsonpath='{.data.CONFIGHUB_AUTH_PRIVATE_KEY}' 2>/dev/null | base64 --decode 2>/dev/null || true)`, argobotNamespace, argobotSecret)
+	line(`k create namespace %s --dry-run=client -o yaml | k apply -f - >/dev/null`, k8sbotNamespace)
+	line(`key=$(k -n %s get secret %s -o jsonpath='{.data.CONFIGHUB_AUTH_PRIVATE_KEY}' 2>/dev/null | base64 --decode 2>/dev/null || true)`, k8sbotNamespace, k8sbotSecret)
 	line(`kid=""; [ -z "$key" ] || kid=$(printf '%%s' "$key" | thumbprint 2>/dev/null) || kid=""`)
 	line(`if [ -n "$kid" ] && cub serviceaccount key list %s -o json | jq -e --arg k "$kid" 'any(.[].UserKey; .Kid == $k)' >/dev/null; then`, bot)
-	line(`  echo "argobot's key of %s is still registered: kept"`, bot)
+	line(`  echo "k8sbot's key of %s is still registered: kept"`, bot)
 	line("else")
 	line(`  key_dir=$(mktemp -d)`)
 	line(`  trap 'rm -rf "$key_dir"' EXIT`)
-	line(`  cub serviceaccount key add %s --generate "$key_dir/argobot.jwk" --description %s >/dev/null || { no_impersonate %s; exit 1; }`, bot, q(keyDesc), bot)
-	line(`  key=$(cat "$key_dir/argobot.jwk"); kid=$(printf '%%s' "$key" | thumbprint)`)
+	line(`  cub serviceaccount key add %s --generate "$key_dir/k8sbot.jwk" --description %s >/dev/null || { no_impersonate %s; exit 1; }`, bot, q(keyDesc), bot)
+	line(`  key=$(cat "$key_dir/k8sbot.jwk"); kid=$(printf '%%s' "$key" | thumbprint)`)
 	line(`  rm -rf "$key_dir"`)
 	line("fi")
-	line(`k -n %s create secret generic %s \`, argobotNamespace, argobotSecret)
+	line(`k -n %s create secret generic %s \`, k8sbotNamespace, k8sbotSecret)
 	if opts.ConfigHubURL != "" {
 		line(`  --from-literal=CONFIGHUB_URL=%s \`, q(opts.ConfigHubURL))
 	} else {
 		line(`  --from-file=CONFIGHUB_URL=<(cub context get -o jq=.coordinate.serverURL | tr -d '\n') \`)
 	}
 	line(`  --from-file=CONFIGHUB_AUTH_PRIVATE_KEY=<(printf '%%s' "$key") \`)
-	line(`  --dry-run=client -o yaml | write_secret %s %s`, argobotNamespace, argobotSecret)
+	line(`  --dry-run=client -o yaml | write_secret %s %s`, k8sbotNamespace, k8sbotSecret)
 	line(`unset key`)
 	line(`{ cub serviceaccount key list %[1]s -o json || { echo "could not list the keys of %[1]s, so earlier ones are not removed" >&2; echo '[]'; }; } | jq -r --arg d %[2]s --arg k "$kid" '.[].UserKey | select(.Description == $d and .Kid != $k) | .Kid' |`, bot, q(keyDesc))
 	line(`  while read -r old; do cub serviceaccount key delete %[1]s "$old" >/dev/null && echo "removed an earlier key of %[1]s" || echo "could not remove an earlier key of %[1]s: cub serviceaccount key delete %[1]s $old"; done`, bot)
 	line("since=$(date -u +%%Y-%%m-%%dT%%H:%%M:%%SZ)")
-	line("k apply -f argobot.yaml")
-	line("k -n %s rollout restart deployment/argobot >/dev/null", argobotNamespace)
-	line(`k -n %s rollout status deployment/argobot --timeout=180s || { echo "argobot did not start. What it said: kubectl -n %s logs deployment/argobot"; exit 1; }`, argobotNamespace, argobotNamespace)
-	line("# argobot records a release's status when it starts, and again whenever the")
+	line("k apply -f k8sbot.yaml")
+	line("k -n %s rollout restart deployment/k8sbot >/dev/null", k8sbotNamespace)
+	line(`k -n %[1]s rollout status deployment/k8sbot --timeout=180s || { echo "k8sbot did not start. What it said: kubectl -n %[1]s logs deployment/k8sbot"; exit 1; }`, k8sbotNamespace)
+	line("# k8sbot records a release's status when it starts, and again whenever the")
 	line("# Application changes. Wait until each variant Space's newest published")
-	line("# release, the one the Healthy gate reads, has one from this start; a release")
-	line("# keeps the last status an earlier argobot recorded.")
-	line(`status() { cub release list --space "$1" --where "Published = true" -o 'jq=[.[].Release] | max_by(.ReleaseNum) | select((.LiveStatus.ObservedAt // "")[0:19] >= "'"${since%%Z}"'") | {ReleaseNum, LiveStatus} | tojson'; }`)
+	line("# release, the one the Healthy gate reads, has one k8sbot wrote since this")
+	line("# start; a release keeps the last status an earlier bot recorded.")
+	line(`status() { cub release list --space "$1" --where "Published = true" -o 'jq=[.[].Release] | max_by(.ReleaseNum) | select(.LiveStatus.Reporter == "k8sbot" and (.LiveStatus.ObservedAt // "")[0:19] >= "'"${since%%Z}"'") | {ReleaseNum, LiveStatus} | tojson'; }`)
 	line("for _ in $(seq 1 60); do")
 	line("  missing=0")
 	line("  for space in %s; do", strings.Join(variantSpaces, " "))
@@ -477,11 +487,19 @@ func Write(p plan.Plan, opts Options) (Result, error) {
 	line(`    echo "$space: no live status yet"`)
 	line("  fi")
 	line("done")
-	line(`[ "$missing" = 0 ] || { echo "argobot has not reported every Application. Look at: kubectl -n %s logs deployment/argobot"; exit 1; }`, argobotNamespace)
+	line(`[ "$missing" = 0 ] || { echo "k8sbot has not reported every Application. Look at: kubectl -n %s logs deployment/k8sbot"; exit 1; }`, k8sbotNamespace)
+	line("# k8sbot has taken over, so what an earlier handover made in ConfigHub for")
+	line("# argobot goes too: its Channel, and its service account %s, with its keys.", old)
+	line(`if cub channel get %s/%s >/dev/null 2>&1; then`, targets, argobotChannel)
+	line(`  cub channel delete %[1]s/%[2]s --quiet && echo "deleted argobot's Channel %[1]s/%[2]s" || echo "could not delete argobot's Channel: cub channel delete %[1]s/%[2]s"`, targets, argobotChannel)
+	line("fi")
+	line(`if cub serviceaccount get %s >/dev/null 2>&1; then`, old)
+	line(`  cub serviceaccount delete %[1]s --quiet && echo "deleted argobot's service account %[1]s" || echo "could not delete argobot's service account: cub serviceaccount delete %[1]s"`, old)
+	line("fi")
 	line("")
 	line("echo")
 	line(`echo "Done. Kubara's hub now reads each cluster's approved release from ConfigHub,"`)
-	line(`echo "and argobot records each Application's sync and health on the release it synced."`)
+	line(`echo "and k8sbot records each Application's sync and health on the release it synced."`)
 	line(`echo "See it with: cub release list --space <a variant Space>"`)
 	line(`echo "Watch it with: kubectl get applications -n %s"`, argoNamespace)
 	line(`echo "A manual sync must keep RespectIgnoreDifferences, as Kubara's sync options do;"`)
@@ -536,9 +554,10 @@ func header(p plan.Plan, gw Gateway, res Result) string {
 # AppProject so it permits the gateway, and each routed ApplicationSet, which
 # loses its Git sources. Secrets keep their live values: ConfigHub holds their keys,
 # and each ApplicationSet tells Argo CD to leave their data alone. Step 6
-# installs argobot (argobot.yaml) on the hub, which records each Application's
-# sync and health on the release it synced, in its variant Space. All of it is
-# safe to re-run.
+# installs k8sbot (k8sbot.yaml) on the hub, which records each Application's
+# sync and health on the release it synced, in its variant Space. A hub that
+# cub kubara 0.5 or earlier handed over runs argobot, k8sbot's old name: step 6
+# removes it first. All of it is safe to re-run.
 set -euo pipefail
 cd "$(dirname "$0")"
 k() { kubectl ${HUB_CONTEXT:+--context "$HUB_CONTEXT"} "$@"; }
@@ -661,12 +680,15 @@ first_release() {
     fi
   done
 }
-# released <space>...: each Space has a published release. Once it has, later
-# changes go through the platform's own change orders, not this script.
+# released <space>...: each Space has a published release that bundles a Unit.
+# Once it has, later changes go through the platform's own change orders, not
+# this script. From ConfigHub v0.11.26 a Space gets an empty release, of no
+# Units, when step 2 gives it a release Target. It deploys nothing, so it does
+# not count: Argo CD reading it would delete everything Git deployed.
 released() {
   local s
   for s in "$@"; do
-    [ "$(cub release list --space "$s" -o 'jq=[.[]|select(.Release.Published)]|length')" -gt 0 ] || return 1
+    [ "$(cub release list --space "$s" -o 'jq=[.[] | select(.Release.Published and (.Release.UnitCount // 0) > 0)] | length')" -gt 0 ] || return 1
   done
 }
 publish() {
@@ -708,6 +730,16 @@ would_prune() {
 
 `)
 	return b.String()
+}
+
+func variantSpacesOf(comps []plan.Component) []string {
+	var out []string
+	for _, c := range comps {
+		for _, v := range c.Variants {
+			out = append(out, v.Space)
+		}
+	}
+	return out
 }
 
 func q(s string) string {

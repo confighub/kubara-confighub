@@ -40,8 +40,8 @@ func stubHub(t *testing.T) (*SDKHub, *[]string) {
 		case p == "/api/space/"+spaceID+"/release":
 			// Out of order, as the server may return them.
 			w.Write([]byte(`[
-				{"Release":{"ReleaseNum":2,"ManifestDigest":"sha256:m2","Published":true}},
-				{"Release":{"ReleaseNum":3,"ManifestDigest":"sha256:m3","Published":false}},
+				{"Release":{"ReleaseNum":2,"ManifestDigest":"sha256:m2","Published":true,"UnitCount":1}},
+				{"Release":{"ReleaseNum":3,"ManifestDigest":"sha256:m3","Published":false,"UnitCount":1}},
 				{"Release":{"ReleaseNum":1,"ManifestDigest":"sha256:m1","Published":true}}]`))
 		case p == "/api/space/"+spaceID+"/attestation":
 			if strings.Contains(string(body), `"Note":"nothing released"`) {
@@ -133,7 +133,7 @@ func TestSDKHubListsReleases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []HubRelease{{2, "sha256:m2", true}, {3, "sha256:m3", false}, {1, "sha256:m1", true}}
+	want := []HubRelease{{2, "sha256:m2", true, 1}, {3, "sha256:m3", false, 1}, {1, "sha256:m1", true, 0}}
 	if len(rs) != len(want) {
 		t.Fatalf("releases = %+v", rs)
 	}
@@ -188,7 +188,8 @@ func TestSDKHubRecordsAnAttestation(t *testing.T) {
 		t.Errorf("want a POST to the Space's attestations: %s", sent)
 	}
 	body := sent[strings.Index(sent, " body=")+len(" body="):]
-	if want := `{"Claims":{"argocd.argoproj.io/health":"Healthy"},"ExpiresAt":"0001-01-01T00:00:00Z","Note":"n","Revision":"LastReleasedRevisionNum","Type":"LiveCheck"}`; strings.TrimSpace(body) != want {
+	// From SDK v0.11 an attestation that does not expire leaves ExpiresAt out.
+	if want := `{"Claims":{"argocd.argoproj.io/health":"Healthy"},"Note":"n","Revision":"LastReleasedRevisionNum","Type":"LiveCheck"}`; strings.TrimSpace(body) != want {
 		t.Errorf("body:\n%s\nwant:\n%s", body, want)
 	}
 	if strings.Contains(sent, "dry_run") {

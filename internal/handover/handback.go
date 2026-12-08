@@ -168,7 +168,7 @@ func specJSON(spec *yaml.Node) (json.RawMessage, error) {
 
 // WriteHandback writes handback.sh, which hands Kubara's hub back to Git after
 // handover.sh: each ApplicationSet handover routed reads Kubara's Git sources
-// again, its AppProject no longer permits the gateway, and argobot and the
+// again, its AppProject no longer permits the gateway, and k8sbot and the
 // gateway credential leave the hub. ConfigHub keeps every Space and release.
 func WriteHandback(p plan.Plan, opts HandbackOptions) (HandbackResult, error) {
 	var res HandbackResult
@@ -288,7 +288,7 @@ func WriteHandback(p plan.Plan, opts HandbackOptions) (HandbackResult, error) {
 		fmt.Fprintf(&s, "#   %s\n", a.Name)
 	}
 	fmt.Fprintf(&s, `#
-# The AppProject%s %s no longer permit%s the gateway, and argobot and the
+# The AppProject%s %s no longer permit%s the gateway, and k8sbot and the
 # gateway credential leave the hub. Before any change, it checks that Argo CD
 # would delete nothing. Secrets keep their live values: each ApplicationSet
 # keeps the rule that leaves Secret data alone. ConfigHub keeps every Space and
@@ -379,20 +379,23 @@ confighub_operation() {
 	}
 
 	line("")
-	line(`step "3/4 argobot and the gateway credential leave the hub"`)
-	line("# argobot reports only Applications that read ConfigHub, so it has nothing left")
-	line("# to report. Each variant Space keeps the last status it wrote.")
-	line("k delete namespace %s --ignore-not-found", argobotNamespace)
-	line("k -n %s delete role,rolebinding argobot --ignore-not-found", argoNamespace)
+	line(`step "3/4 k8sbot and the gateway credential leave the hub"`)
+	line("# k8sbot reports only Applications that read ConfigHub, so it has nothing left")
+	line("# to report. Each variant Space keeps the last status it wrote. A hub that")
+	line("# cub kubara 0.5 or earlier handed over runs argobot, k8sbot's old name,")
+	line("# which leaves the same way.")
+	line("k delete namespace %s %s --ignore-not-found", k8sbotNamespace, argobotNamespace)
+	line("k -n %s delete role,rolebinding %s %s --ignore-not-found", argoNamespace, k8sbotRole, argobotRole)
 	line("k -n %s delete secret confighub-%s-targets --ignore-not-found", argoNamespace, p.Prefix)
-	pull, bot := pullAccount(p.Prefix), botAccount(p.Prefix)
+	pull, bot, old := pullAccount(p.Prefix), botAccount(p.Prefix), oldBotAccount(p.Prefix)
 	line("# The credentials those held still work until ConfigHub forgets them: revoke")
-	line("# the tokens handover.sh issued for this hub, and remove argobot's keys. The")
+	line("# the tokens handover.sh issued for this hub, and remove the bot's keys. The")
 	line("# service accounts and their grants stay, so handover.sh can run again.")
 	line("# Revoking takes Impersonate on the service account; without it, or without a")
 	line("# login, this says what to run and carries on.")
 	tokenDesc := q(fmt.Sprintf("Argo CD on Kubara's hub, %s", p.Prefix))
-	keyDesc := q(fmt.Sprintf("argobot on Kubara's hub, %s", p.Prefix))
+	keyDesc := q(fmt.Sprintf("k8sbot on Kubara's hub, %s", p.Prefix))
+	oldKeyDesc := q(fmt.Sprintf("argobot on Kubara's hub, %s", p.Prefix))
 	line("if ! cub auth status >/dev/null 2>&1; then")
 	line(`  echo "cub is not logged in, so the hub's tokens and keys are not revoked. Once it is:"`)
 	line(`  echo "  cub serviceaccount token list %s, then cub serviceaccount token revoke %s <jti> for each one described %s"`, pull, pull, tokenDesc)
@@ -401,9 +404,15 @@ confighub_operation() {
 	line(`  { cub serviceaccount token list %[1]s -o json || { echo "could not list the tokens of %[1]s" >&2; echo '[]'; }; } |`, pull)
 	line(`    jq -r --arg d %s '.[].UserToken | select(.Description == $d and (.RevokedAt // "") == "") | .Jti' |`, tokenDesc)
 	line(`    while read -r t; do cub serviceaccount token revoke %[1]s "$t" --quiet || echo "could not revoke a token of %[1]s: cub serviceaccount token revoke %[1]s $t"; done`, pull)
-	line(`  { cub serviceaccount key list %[1]s -o json || { echo "could not list the keys of %[1]s" >&2; echo '[]'; }; } |`, bot)
-	line(`    jq -r --arg d %s '.[].UserKey | select(.Description == $d) | .Kid' |`, keyDesc)
-	line(`    while read -r kid; do cub serviceaccount key delete %[1]s "$kid" >/dev/null || echo "could not remove a key of %[1]s: cub serviceaccount key delete %[1]s $kid"; done`, bot)
+	line("  # k8sbot's keys, and argobot's where an earlier handover made its account.")
+	line("  drop_keys() {")
+	line(`    cub serviceaccount get "$1" >/dev/null 2>&1 || return 0`)
+	line(`    { cub serviceaccount key list "$1" -o json || { echo "could not list the keys of $1" >&2; echo '[]'; }; } |`)
+	line(`      jq -r --arg d "$2" '.[].UserKey | select(.Description == $d) | .Kid' |`)
+	line(`      while read -r kid; do cub serviceaccount key delete "$1" "$kid" >/dev/null || echo "could not remove a key of $1: cub serviceaccount key delete $1 $kid"; done`)
+	line("  }")
+	line("  drop_keys %s %s", bot, keyDesc)
+	line("  drop_keys %s %s", old, oldKeyDesc)
 	line("fi")
 
 	line("")

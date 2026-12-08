@@ -42,7 +42,7 @@ account, and change nothing. Read
   pulls releases after handover.
 - **Target** and **service account**: a Target is where a variant's releases
   go, here one per cluster. A service account is a non-personal identity. Here
-  Argo CD pulls releases with one, and argobot reports status with another.
+  Argo CD pulls releases with one, and k8sbot reports status with another.
 - **Attestation**: a recorded claim about revisions, such as an approval or a
   check result.
 
@@ -108,7 +108,8 @@ cub kubara version
 ```
 
 To pin a release, install its tag, such as
-`cub plugin install confighub/kubara-confighub@v0.2.3`.
+`cub plugin install confighub/kubara-confighub@v0.6.0`. To move an installed
+plugin to the newest release, run `cub plugin upgrade kubara-confighub`.
 
 What each step needs, with the versions it was tested with:
 
@@ -119,7 +120,7 @@ What each step needs, with the versions it was tested with:
 | `kubara generate` | [Kubara](https://github.com/kubara-io/kubara) v0.15 or newer (v0.15.0 and v0.16.0). |
 | `apply --capabilities` | a `kubectl` context for each cluster, read only. |
 | `apply.sh` | a ConfigHub organization (v0.8.0) and `cub auth login`, with rights to create Spaces. |
-| `handover.sh`, `handback.sh` | the above, with `cub` and ConfigHub v0.9.0 or newer, rights to create Targets, service accounts and Channels, `kubectl` access to Kubara's hub that can write in the `argocd` and `argobot` namespaces, and `jq` and `openssl`. The hub needs Argo CD 3.1 or newer; Kubara ships 3.5. `handover.sh` pulls `ghcr.io/confighub/argobot` onto the hub. |
+| `handover.sh`, `handback.sh` | the above, with `cub` and ConfigHub v0.9.0 or newer, rights to create Targets, service accounts and Channels, `kubectl` access to Kubara's hub that can write in the `argocd` and `k8sbot` namespaces, and `jq` and `openssl`. The hub needs Argo CD 3.1 or newer; Kubara ships 3.5. `handover.sh` pulls `ghcr.io/confighub/k8sbot` onto the hub. |
 | `check` | a ConfigHub organization and `cub auth login`, and `kubectl` read access to Kubara's hub. |
 | `cub stack from-kubara`, `cub stack check` | the [ConfigHub Workshop](https://github.com/confighub/cub-workshop) plugin (`cub plugin install confighub/cub-workshop`), with `node` and `oras`. No account. |
 
@@ -130,6 +131,19 @@ ConfigHub server's version.
 `handover.sh` creates Targets the way ConfigHub has since v0.7, which an
 older `cub` refuses.
 
+Use 0.6.0 or newer with hub.confighub.com, or any ConfigHub from v0.10 on.
+ConfigHub v0.10 took the Target off Units, and the `handover.sh` that 0.5
+writes stops at step 2 with `unknown command "set-target"`. From 0.6.0 it
+sets the release Target on each variant Space, and each Unit takes it from
+there.
+
+**Agents can run the scripts.** From ConfigHub v0.11.31, with
+`CONFIGHUB_AGENT` set, `cub` refuses a write that does not say why it is made.
+Every write in `apply.sh`, `handover.sh` and `handback.sh` gives
+`--change-desc` or `--description`, and so does every command they print for
+you to run. A test checks each script against the commands `cub` requires it
+for.
+
 The scripts use your current `cub` context, and write to the organization it
 points at. Set `CUB_CONTEXT` to choose another. `check` asks ConfigHub itself,
 through the ConfigHub SDK, with the same login: the one `cub` passes it when
@@ -138,7 +152,7 @@ you run `cub kubara check`. It runs `cub` for nothing. `handover`, `check` and
 serves them elsewhere, pass `--gateway`. A ConfigHub on your own machine
 serves them over plain HTTP: pass `--gateway http://<host>:<port>`, with the
 host the hub cluster reaches it at, and `handover.sh` tells Argo CD not to
-use TLS. argobot reaches ConfigHub at the server of your `cub` context; when
+use TLS. k8sbot reaches ConfigHub at the server of your `cub` context; when
 the hub knows it by another address, pass it to `handover` as
 `--confighub-url`.
 
@@ -466,13 +480,20 @@ role in the organization:
 - `<prefix>-delivery`, which Argo CD pulls the gateway with. It gets View and
   ViewChildren on each Target, so it may pull the releases published for it and
   nothing else.
-- `<prefix>-argobot`, which argobot runs as. It gets the same, and EditChildren
-  on each Target, which is what lets argobot record live status.
+- `<prefix>-k8sbot`, which k8sbot runs as. It gets the same, and EditChildren
+  on each Target, which is what lets k8sbot record live status.
 
 It releases every variant an ApplicationSet delivers, through its
 rollout workflow, stage by stage, with argo-cd last. In each stage it
 promotes, approves and publishes. That first release holds what Git already
 delivers.
+
+From ConfigHub v0.11.26, a Space gets an empty release when it gets a release
+Target, so that Argo CD finds an artifact before the first real one. The
+script does not count it as released. Before step 5 changes the hub, it checks
+that each variant has a release that holds its Unit, and stops if one does
+not: Argo CD reading an empty release would delete everything Git deployed.
+`cub kubara check` fails a cluster whose newest release is that empty one.
 
 **Who approves the first releases.** By default, `handover.sh` approves every
 stage, prod included, as the person who runs it. To leave a stage to someone
@@ -548,9 +569,11 @@ It then makes these changes:
    and the automated sync starts again from ConfigHub.
 5. It waits until every Application reads ConfigHub. If one does not, the
    script names it and stops. It is safe to run again.
-6. It installs [argobot](https://github.com/confighub/argobot) on the hub, and
-   waits until the newest release of each variant Space has a live status. See
-   [live status](#see-live-status-and-gate-a-stage-on-health).
+6. It installs [k8sbot](https://github.com/confighub/k8sbot) on the hub, and
+   waits until the newest release of each variant Space has a live status
+   from it. See [live status](#see-live-status-and-gate-a-stage-on-health).
+   On a hub that 0.5 or earlier handed over, it first removes argobot. See
+   [move from argobot to k8sbot](#move-from-argobot-to-k8sbot).
 
 **If it stops halfway.** Every step is safe to run again, so fix what it names
 and run `handover.sh` again. If it stops in steps 0 to 4, the hub has not
@@ -571,7 +594,7 @@ Git without a word:
   since handover. On the kind lab, metrics-server went from the three
   replicas ConfigHub released back to Git's one.
 - In ConfigHub it only revokes the tokens and removes the keys handover.sh
-  issued for the hub. argobot reports only Applications that read ConfigHub, so a variant's newest release can keep a live status that
+  issued for the hub. k8sbot reports only Applications that read ConfigHub, so a variant's newest release can keep a live status that
   is no longer true, and a `Healthy` gate can pass on it.
 
 `cub kubara check` shows it. Each variant fails with `it still lists Git
@@ -602,7 +625,11 @@ they were found, and the [kind lab](../../examples/kind-lab/README.md) to run it
 yourself. The [run of 2026-09-30](../../examples/kind-lab/run-2026-09-30.log)
 adds argobot: each variant Space got its live status, and a stage gated on
 `Healthy` refused a release that left dev Degraded. Since 0.4.0 the live
-status is on each release, not on the Space.
+status is on each release, not on the Space. The
+[run of 2026-12-08](../../examples/kind-lab/run-v011-2026-12-08.log) is the
+whole story against hub.confighub.com on ConfigHub v0.11.33, run as an agent
+runs it, with k8sbot. It then moves a hub from argobot to k8sbot, and hands it
+back to Git.
 
 ## Change the platform after handover
 
@@ -691,16 +718,44 @@ CD stayed on 3.5.2.
 
 ## See live status and gate a stage on health
 
-After handover, argobot runs on the hub. It watches every Argo CD Application
-and records the Application's state on the release it synced, in its variant
-Space. ConfigHub's UI shows it, and a stage that requires `Healthy` reads it.
+After handover, [k8sbot](https://github.com/confighub/k8sbot) runs on the
+hub. It watches every Argo CD Application and records the Application's state
+on the release it synced, in its variant Space. ConfigHub's UI shows it, and a
+stage that requires `Healthy` reads it. `handover.sh` installs k8sbot v0.2.14,
+the release `cub cluster` installs too.
 
-This needs `cub` and ConfigHub v0.9.0 or newer, and `cub kubara` 0.5.0 or
-newer. `cub kubara` 0.4.0 runs argobot as a worker, which ConfigHub is
-retiring; 0.3.0 and older install an argobot that writes a Space annotation
-ConfigHub no longer reads. Either way, run the new `handover.sh` again to move:
-it installs argobot v0.2.3, which runs as a service account. See
-[What's new](../whats-new.md) for what to remove afterwards.
+This needs `cub` and ConfigHub v0.9.0 or newer, and `cub kubara` 0.6.0 or
+newer for hub.confighub.com. k8sbot was called argobot: 0.5 installs argobot
+v0.2.3, 0.4.0 runs argobot as a worker, which ConfigHub has retired, and 0.3.0
+and older install an argobot that writes a Space annotation ConfigHub no
+longer reads.
+
+### Move from argobot to k8sbot
+
+Upgrade the plugin, write `handover.sh` again, and run it:
+
+```bash
+cub plugin upgrade kubara-confighub
+cub kubara handover my-platform --out my-platform-confighub
+HUB_CONTEXT=<kubectl context of Kubara's hub> bash my-platform-confighub/handover.sh
+```
+
+Use the same `--prefix`, `--stages` and `--gateway` as before. Every release
+is already published, so the script goes straight to the hub. In step 6 it:
+
+1. removes argobot from the hub: the `argobot` namespace, with its Secret
+   `argobot-secrets`, and its Role in the `argocd` namespace;
+2. installs k8sbot in the `k8sbot` namespace, with a key of the new service
+   account `<prefix>-k8sbot` in the Secret `k8sbot-secrets`, on the Channel
+   `<prefix>-targets/k8sbot`;
+3. waits until k8sbot has reported each variant Space;
+4. deletes argobot's Channel `<prefix>-targets/argobot` and its service account
+   `<prefix>-argobot`, which deletes its keys.
+
+k8sbot reads the same environment variables argobot did. Only the names
+change: the namespace, the Secret, the Channel and the service account. Each
+release keeps the status argobot last wrote until k8sbot writes a new one,
+with `Reporter` `k8sbot`. `handback.sh` from 0.6.0 removes either bot.
 
 The commands and output in this section and the next come from the kind lab.
 There the hub is called `hub`, in stage dev, and the spoke `spoke`, in stage
@@ -719,38 +774,39 @@ NUM    TAG                                                    PUBLISHED    DIGES
 ```
 
 ```json
-{"Reporter":"argobot","DataSource":"hub-metrics-server","Sync":"Synced","Health":"Healthy","Operation":"Succeeded",
+{"Reporter":"k8sbot","DataSource":"hub-metrics-server","Sync":"Synced","Health":"Healthy","Operation":"Succeeded",
  "ReporterSync":"Synced","ReporterHealth":"Healthy","ReporterOperation":"Succeeded",
- "Message":"successfully synced (all tasks run)","ObservedAt":"2026-10-09T16:59:10.449947714Z"}
+ "Message":"successfully synced (all tasks run)","ObservedAt":"2026-12-08T09:55:45.513764757Z"}
 ```
 
-argobot finds the Space from the Application's source,
+k8sbot finds the Space from the Application's source,
 `oci://oci.hub.confighub.com/space/<space>`, so only Applications that read
 ConfigHub are reported.
 
-**Its credential.** argobot runs as the service account `<prefix>-argobot`,
+**Its credential.** k8sbot runs as the service account `<prefix>-k8sbot`,
 which handover creates. handover.sh gives it EditChildren on each cluster's
 Target, so that it can record the live status of the releases published to
 that Target. The grant is wider than that one field: it also covers those
 releases' labels and annotations, and withdrawing one. It reaches no Space,
-unit or other Target. argobot hears of each published release on the Channel
-`<prefix>-targets/argobot`, which handover creates and lets `<prefix>-argobot`
+unit or other Target. k8sbot hears of each published release on the Channel
+`<prefix>-targets/k8sbot`, which handover creates and lets `<prefix>-k8sbot`
 claim.
 
-argobot signs in with a key of `<prefix>-argobot`. ConfigHub keeps only the
-public half; handover.sh writes the private half into the `argobot-secrets`
-Secret in the `argobot` namespace. Run again, it keeps that key while
+k8sbot signs in with a key of `<prefix>-k8sbot`. ConfigHub keeps only the
+public half; handover.sh writes the private half into the `k8sbot-secrets`
+Secret in the `k8sbot` namespace. Run again, it keeps that key while
 ConfigHub still lists it, and adds a new one when it does not, as after the
 service account was deleted and made again. No personal credential goes into
-the cluster. argobot's Role lets it read and patch Applications in the Argo CD
-namespace, and nothing else.
+the cluster. k8sbot's Role, `k8sbot-argocd`, lets it read and patch
+Applications in the Argo CD namespace, and nothing else. It is not given a
+Target to store cluster facts on, so it needs no ClusterRole.
 
 The token Argo CD pulls with, in `argocd/confighub-<prefix>-targets`, belongs
 to `<prefix>-delivery`, which can only read. So anyone who can read Secrets in
 the `argocd` namespace can pull these releases, but cannot write live status.
-Anyone who can read Secrets in the `argobot` namespace can write it.
+Anyone who can read Secrets in the `k8sbot` namespace can write it.
 `handback.sh` removes both Secrets, revokes the tokens and removes the keys
-handover.sh issued for the hub. The image is `ghcr.io/confighub/argobot`, at
+handover.sh issued for the hub. The image is `ghcr.io/confighub/k8sbot`, at
 the version `handover.sh` names.
 
 **Who may run it.** Issuing a token or adding a key of a service account is
@@ -763,10 +819,10 @@ give them Impersonate:
 
 ```bash
 cub serviceaccount update --patch <prefix>-delivery --permission Impersonate:<user>
-cub serviceaccount update --patch <prefix>-argobot --permission Impersonate:<user>
+cub serviceaccount update --patch <prefix>-k8sbot --permission Impersonate:<user>
 ```
 
-**What it reports.** argobot writes when it starts and whenever an Application
+**What it reports.** k8sbot writes when it starts and whenever an Application
 changes. It records each status on the release Argo CD synced, which it finds
 by the OCI digest Argo CD reports. ConfigHub's `Healthy` gate reads the newest
 published release of each Space in the stage ahead. So for the minutes
@@ -785,10 +841,10 @@ closed. `cub kubara check` still tells you which release each cluster runs:
 kubara-metrics-server-hub: FAIL: Argo CD runs sha256:3cbe6f041c9b, and the latest release, 2, is sha256:b6cbc4b69481
 ```
 
-argobot also asks Argo CD to pull a release when ConfigHub publishes it. It
+k8sbot also asks Argo CD to pull a release when ConfigHub publishes it. It
 finds the Application by the Space its source reads, so it finds
 Kubara's, which are named `<cluster>-<service>`. On the kind lab each release
-was pulled within seconds of `cub release publish`. Without argobot, Argo CD
+was pulled within seconds of `cub release publish`. Without k8sbot, Argo CD
 pulls a release on its next poll, within about three minutes.
 
 A stage that requires `Healthy` checks every Space of the stage ahead. To gate
@@ -896,7 +952,8 @@ CD would delete anything. Put those objects in Git first, or rerun with
    ConfigHub, which can never finish against Git.
 2. Sets the AppProject back to Kubara's sources, so it no longer permits the
    gateway.
-3. Removes argobot and the gateway credential from the hub.
+3. Removes k8sbot, or the argobot an earlier version installed, and the
+   gateway credential from the hub.
 4. Waits until Argo CD has synced every Application from Git.
 
 Secrets keep their live values. Each ApplicationSet keeps the rule that tells
@@ -906,7 +963,7 @@ ApplicationSet when Git should own its Secret values again.
 In ConfigHub, `handback` only revokes the tokens and removes the keys
 `handover.sh` issued for the hub. Every Space, release, Target and service
 account stays, so `handover.sh` can hand the hub over again. Each release keeps the last
-live status argobot recorded on it, which no longer changes. A stage that
+live status k8sbot recorded on it, which no longer changes. A stage that
 requires `Healthy` reads the newest release's, so do not rely on the gate
 while Git delivers.
 
@@ -925,11 +982,11 @@ hub over again afterwards also worked.
 | `services`, `init`, `plan`, `render` | nothing | nothing | Delete the files they wrote. |
 | `apply` | nothing; it writes files | nothing | Delete `--out`. |
 | `apply.sh` | Creates a component, a base Space and a rollout workflow per Kubara component, a variant Space per cluster, and `<prefix>-kubara-generated`. A re-run can add change orders. | nothing | Delete the Spaces, as below. |
-| `handover.sh` steps 0 to 4 | Creates `<prefix>-targets` with a Target per cluster, and the service accounts `<prefix>-delivery` and `<prefix>-argobot`. Changes the argo-cd base. Promotes, approves and publishes a first release in each stage. It approves as you only in the stages `--approve-stages` names, every stage by default. | nothing | Delete the Spaces, as below. |
-| `handover.sh` steps 5 and 6 | From then on, argobot records live status on the releases of each variant Space. | On the hub: the Secret `argocd/confighub-<prefix>-targets`, the AppProject, each routed ApplicationSet, and argobot in the `argobot` namespace. The spokes change only as Argo CD syncs to them. | `handback.sh` |
+| `handover.sh` steps 0 to 4 | Creates `<prefix>-targets` with a Target per cluster, and the service accounts `<prefix>-delivery` and `<prefix>-k8sbot`. Changes the argo-cd base. Promotes, approves and publishes a first release in each stage. It approves as you only in the stages `--approve-stages` names, every stage by default. | nothing | Delete the Spaces, as below. |
+| `handover.sh` steps 5 and 6 | From then on, k8sbot records live status on the releases of each variant Space. On a hub an earlier version handed over, deletes argobot's Channel and service account. | On the hub: the Secret `argocd/confighub-<prefix>-targets`, the AppProject, each routed ApplicationSet, and k8sbot in the `k8sbot` namespace, in place of any argobot. The spokes change only as Argo CD syncs to them. | `handback.sh` |
 | a change after handover | A change order, promotions, approvals and releases. | What Argo CD syncs. | Release the state before it, with `--revision Before:ChangeOrder:<change order>`. |
 | `check` | nothing, or attestations with `--record` | nothing | Attestations are kept. `cub attestation revoke` withdraws one. |
-| `handback.sh` | Revokes the tokens and removes the keys `handover.sh` issued for the hub; the service accounts stay. | Sets the hub back to Git, and removes argobot and the gateway credential. | `handover.sh` again. |
+| `handback.sh` | Revokes the tokens and removes the keys `handover.sh` issued for the hub; the service accounts stay. | Sets the hub back to Git, and removes k8sbot, or argobot, and the gateway credential. | `handover.sh` again. |
 
 To remove the platform from ConfigHub, run `handback.sh` first. Never delete
 the Spaces while the hub reads them. Then list what would go, and delete it:
@@ -937,12 +994,19 @@ the Spaces while the hub reads them. Then list what would go, and delete it:
 ```bash
 cub space list --where "Slug LIKE 'kubara-%'"
 cub space delete --where "Slug LIKE 'kubara-%'" --recursive-force
+cub component list --where "Slug LIKE 'kubara-%'"
+cub component delete --where "Slug LIKE 'kubara-%'"
 cub serviceaccount delete kubara-delivery
-cub serviceaccount delete kubara-argobot
+cub serviceaccount delete kubara-k8sbot
 ```
 
-Check the list first: the pattern matches every Space that starts with your
-prefix. Deleting a service account deletes its keys and revokes its tokens.
+Check each list first: the pattern matches every Space and Component that
+starts with your prefix. A release puts a delete gate on each Unit it deploys
+(ConfigHub v0.11.27), so a plain `--recursive` delete is refused while the
+releases stand. `--recursive-force` passes every gate in those Spaces,
+including any you set yourself. Deleting a service account deletes its keys
+and revokes its tokens. A hub handed over before 0.6.0 also has
+`kubara-argobot`.
 This is what the kind lab's `down.sh` does with `CONFIGHUB=yes`.
 
 ## Known limits
@@ -952,7 +1016,7 @@ Read these before you use `cub kubara` on a real hub.
 - **It has not run on a production platform.** It has run on kind, with
   Kubara v0.15.0 and v0.16.0, and Argo CD 3.5.2.
 - **The `Healthy` gate needs ConfigHub v0.8.2 and `cub kubara` 0.4.0.** With
-  an older plugin, argobot writes where ConfigHub no longer reads, and the gate
+  an older plugin, argobot, k8sbot's old name, writes where ConfigHub no longer reads, and the gate
   never opens. See
   [live status](#see-live-status-and-gate-a-stage-on-health).
 - **An Argo CD upgrade through ConfigHub is not proven.** On kind, the hub's

@@ -24,7 +24,7 @@ APPROVE_STAGES=${APPROVE_STAGES:-}
 # and CONFIGHUB_URL=http://host.docker.internal:<API port>, the addresses the
 # hub cluster reaches it at.
 GATEWAY=${GATEWAY:-}   # where ConfigHub serves releases; empty is oci.hub.confighub.com
-CONFIGHUB_URL=${CONFIGHUB_URL:-}   # where argobot reaches ConfigHub; empty is cub's current context
+CONFIGHUB_URL=${CONFIGHUB_URL:-}   # where k8sbot reaches ConfigHub; empty is cub's current context
 export HUB_CONTEXT=kind-$KIND-$HUB
 SPOKE_CONTEXT=kind-$KIND-$SPOKE
 
@@ -55,12 +55,12 @@ run() {
 check() { run cub kubara check platform --prefix "$PREFIX" --hub-context "$HUB_CONTEXT" ${GATEWAY:+--gateway "$GATEWAY"} "$@" || true; }
 replicas() { kubectl --context "$1" -n metrics-server get deploy metrics-server -o jsonpath='{.status.readyReplicas}'; }
 # The newest published release of a variant Space, with the live status
-# argobot recorded on it. That release is the one ConfigHub's Healthy gate reads.
+# k8sbot recorded on it. That release is the one ConfigHub's Healthy gate reads.
 newest() { cub release list --space "$1" --where "Published = true" -o 'jq=[.[].Release] | max_by(.ReleaseNum)'; }
 live() {
   newest "$1" | jq -r --arg s "$1" 'if .LiveStatus then "\($s): release \(.ReleaseNum) \(.LiveStatus.Sync) \(.LiveStatus.Health), reported by \(.LiveStatus.Reporter)" else "\($s): release \(.ReleaseNum) has no live status yet" end'
 }
-# wait_live <space> <health>: until argobot reports the newest release synced,
+# wait_live <space> <health>: until k8sbot reports the newest release synced,
 # its sync finished, and that health.
 wait_live() {
   for _ in $(seq 1 120); do
@@ -69,8 +69,8 @@ wait_live() {
   done
   echo "$1 did not report $2 for its newest release"; live "$1"; return 1
 }
-# argobot asks Argo CD to pull a release as it is published. Ask too, in case
-# argobot is not running, and wait for the replicas.
+# k8sbot asks Argo CD to pull a release as it is published. Ask too, in case
+# k8sbot is not running, and wait for the replicas.
 pull() {
   kubectl --context "$HUB_CONTEXT" -n argocd annotate application "$1-metrics-server" argocd.argoproj.io/refresh=normal --overwrite >/dev/null
   for _ in $(seq 1 60); do [ "$(replicas "$2")" = 2 ] && return 0; sleep 5; done
@@ -120,7 +120,7 @@ section "4. Check that each cluster runs the release its stage approved"
 settle
 check
 
-section "5. See each cluster's live status in ConfigHub, as argobot reports it"
+section "5. See each cluster's live status in ConfigHub, as k8sbot reports it"
 for space in $(cub space list --where "Slug LIKE '$PREFIX-%' AND Labels.Stage IN ('dev', 'prod')" --no-headers -o name | sort); do
   case "$space" in *bootstrap-crds*) continue ;; esac
   live "$space"
@@ -135,7 +135,7 @@ run cub variant promote --change-order "$base/two-replicas" --target-stage dev -
 run cub variant approve --change-order "$base/two-replicas" --stage dev
 run cub release publish "$PREFIX-metrics-server-$HUB" --revision "ChangeOrder:$base/two-replicas" --quiet
 echo
-echo "Released to dev. Until Argo CD has pulled it, check says so. argobot asks Argo CD to"
+echo "Released to dev. Until Argo CD has pulled it, check says so. k8sbot asks Argo CD to"
 echo "pull it at once, so check may already find it running:"
 check
 pull "$HUB" "$HUB_CONTEXT"
@@ -211,7 +211,7 @@ fi
 echo
 echo "Take the change back out, and dev is Healthy again:"
 run cub changeorder update --space "$base" missing-image --aborted-reason "dev is Degraded: the image does not exist" --quiet
-run cub variant demote --change-order "$base/missing-image" --quiet
+run cub variant demote --change-order "$base/missing-image" --change-desc "Take the missing image back out of dev" --quiet
 run cub release publish "$PREFIX-metrics-server-$HUB" --quiet
 kubectl --context "$HUB_CONTEXT" -n argocd annotate application "$HUB-metrics-server" argocd.argoproj.io/refresh=normal --overwrite >/dev/null
 wait_live "$PREFIX-metrics-server-$HUB" Healthy

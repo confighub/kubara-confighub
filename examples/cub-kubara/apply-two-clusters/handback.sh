@@ -12,7 +12,7 @@
 #   homer-dashboard
 #   traefik
 #
-# The AppProject hx-dev-dev no longer permits the gateway, and argobot and the
+# The AppProject hx-dev-dev no longer permits the gateway, and k8sbot and the
 # gateway credential leave the hub. Before any change, it checks that Argo CD
 # would delete nothing. Secrets keep their live values: each ApplicationSet
 # keeps the rule that leaves Secret data alone. ConfigHub keeps every Space and
@@ -97,28 +97,36 @@ if k -n argocd get appproject hx-dev-dev -o jsonpath='{.spec.sourceRepos}' | gre
   k -n argocd patch appproject hx-dev-dev --type=json -p "$(jq -c '[{op: "replace", path: "/spec", value: .}]' handback/appproject-hx-dev-dev.json)"
 fi
 
-step "3/4 argobot and the gateway credential leave the hub"
-# argobot reports only Applications that read ConfigHub, so it has nothing left
-# to report. Each variant Space keeps the last status it wrote.
-k delete namespace argobot --ignore-not-found
-k -n argocd delete role,rolebinding argobot --ignore-not-found
+step "3/4 k8sbot and the gateway credential leave the hub"
+# k8sbot reports only Applications that read ConfigHub, so it has nothing left
+# to report. Each variant Space keeps the last status it wrote. A hub that
+# cub kubara 0.5 or earlier handed over runs argobot, k8sbot's old name,
+# which leaves the same way.
+k delete namespace k8sbot argobot --ignore-not-found
+k -n argocd delete role,rolebinding k8sbot-argocd argobot --ignore-not-found
 k -n argocd delete secret confighub-kx-targets --ignore-not-found
 # The credentials those held still work until ConfigHub forgets them: revoke
-# the tokens handover.sh issued for this hub, and remove argobot's keys. The
+# the tokens handover.sh issued for this hub, and remove the bot's keys. The
 # service accounts and their grants stay, so handover.sh can run again.
 # Revoking takes Impersonate on the service account; without it, or without a
 # login, this says what to run and carries on.
 if ! cub auth status >/dev/null 2>&1; then
   echo "cub is not logged in, so the hub's tokens and keys are not revoked. Once it is:"
   echo "  cub serviceaccount token list kx-delivery, then cub serviceaccount token revoke kx-delivery <jti> for each one described 'Argo CD on Kubara'\''s hub, kx'"
-  echo "  cub serviceaccount key list kx-argobot, then cub serviceaccount key delete kx-argobot <kid> for each one described 'argobot on Kubara'\''s hub, kx'"
+  echo "  cub serviceaccount key list kx-k8sbot, then cub serviceaccount key delete kx-k8sbot <kid> for each one described 'k8sbot on Kubara'\''s hub, kx'"
 else
   { cub serviceaccount token list kx-delivery -o json || { echo "could not list the tokens of kx-delivery" >&2; echo '[]'; }; } |
     jq -r --arg d 'Argo CD on Kubara'\''s hub, kx' '.[].UserToken | select(.Description == $d and (.RevokedAt // "") == "") | .Jti' |
     while read -r t; do cub serviceaccount token revoke kx-delivery "$t" --quiet || echo "could not revoke a token of kx-delivery: cub serviceaccount token revoke kx-delivery $t"; done
-  { cub serviceaccount key list kx-argobot -o json || { echo "could not list the keys of kx-argobot" >&2; echo '[]'; }; } |
-    jq -r --arg d 'argobot on Kubara'\''s hub, kx' '.[].UserKey | select(.Description == $d) | .Kid' |
-    while read -r kid; do cub serviceaccount key delete kx-argobot "$kid" >/dev/null || echo "could not remove a key of kx-argobot: cub serviceaccount key delete kx-argobot $kid"; done
+  # k8sbot's keys, and argobot's where an earlier handover made its account.
+  drop_keys() {
+    cub serviceaccount get "$1" >/dev/null 2>&1 || return 0
+    { cub serviceaccount key list "$1" -o json || { echo "could not list the keys of $1" >&2; echo '[]'; }; } |
+      jq -r --arg d "$2" '.[].UserKey | select(.Description == $d) | .Kid' |
+      while read -r kid; do cub serviceaccount key delete "$1" "$kid" >/dev/null || echo "could not remove a key of $1: cub serviceaccount key delete $1 $kid"; done
+  }
+  drop_keys kx-k8sbot 'k8sbot on Kubara'\''s hub, kx'
+  drop_keys kx-argobot 'argobot on Kubara'\''s hub, kx'
 fi
 
 step "4/4 Argo CD syncs every Application from Git"
