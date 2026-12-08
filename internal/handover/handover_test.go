@@ -235,27 +235,47 @@ func TestWriteHandoverScript(t *testing.T) {
 		t.Fatal("no ApplicationSet delivers bootstrap-crds, so handover must leave it alone")
 	}
 	check(t, "handover.sh", script)
-	// The hub reports live status only once it reads ConfigHub: argobot is the last step.
-	if strings.Index(script, "k apply -f argobot.yaml") < strings.Index(script, "drop_git_sources\n") {
-		t.Fatal("argobot must be installed after the hub reads ConfigHub")
+	// The hub reports live status only once it reads ConfigHub: k8sbot is the last step.
+	if strings.Index(script, "k apply -f k8sbot.yaml") < strings.Index(script, "drop_git_sources\n") {
+		t.Fatal("k8sbot must be installed after the hub reads ConfigHub")
+	}
+	// ConfigHub v0.10 took the Target off Units: a Unit is released to its
+	// Space's release Target, and cub unit set-target is gone.
+	if strings.Contains(script, "set-target") || !strings.Contains(script, "cub space update --patch kx-traefik-edge --release-target kx-targets/edge --quiet") {
+		t.Error("each variant Space, not each Unit, names the Target it releases to")
+	}
+	// A hub an earlier version handed over runs argobot, k8sbot's old name: it
+	// leaves the hub before k8sbot starts, and its Channel and service account
+	// go once k8sbot reports.
+	removeOld := strings.Index(script, "k delete namespace argobot")
+	start := strings.Index(script, "k apply -f k8sbot.yaml")
+	reported := strings.Index(script, "k8sbot has not reported every Application")
+	dropOld := strings.Index(script, "cub serviceaccount delete kx-argobot --quiet")
+	if removeOld < 0 || start < removeOld || reported < start || dropOld < reported ||
+		!strings.Contains(script, "k -n argocd delete role,rolebinding argobot --ignore-not-found") ||
+		!strings.Contains(script, "cub channel delete kx-targets/argobot --quiet") {
+		t.Error("handover.sh removes argobot from the hub, installs k8sbot, and once k8sbot reports, drops argobot's Channel and account")
+	}
+	if !strings.Contains(script, `select(.LiveStatus.Reporter == "k8sbot"`) {
+		t.Error("handover.sh waits for a status k8sbot wrote, not one an earlier bot left")
 	}
 	// Two service accounts and no worker: Argo CD pulls with a token of one
-	// that can only read, and argobot records live status with a key of the
+	// that can only read, and k8sbot records live status with a key of the
 	// other, which alone holds EditChildren. Each credential is kept while
 	// ConfigHub still lists it, and replaced when it does not.
 	for _, w := range []string{
 		"cub serviceaccount create kx-delivery --allow-exists --quiet",
-		"cub serviceaccount create kx-argobot --allow-exists --quiet",
+		"cub serviceaccount create kx-k8sbot --allow-exists --quiet",
 		"--permission View:serviceaccount:kx-delivery --permission ViewChildren:serviceaccount:kx-delivery",
-		"--permission View:serviceaccount:kx-argobot --permission ViewChildren:serviceaccount:kx-argobot --permission EditChildren:serviceaccount:kx-argobot",
+		"--permission View:serviceaccount:kx-k8sbot --permission ViewChildren:serviceaccount:kx-k8sbot --permission EditChildren:serviceaccount:kx-k8sbot",
 		`cub serviceaccount token create kx-delivery --description 'Argo CD on Kubara'\''s hub, kx' -o json) || { no_impersonate kx-delivery; exit 1; }`,
 		`--from-literal=username=token --from-file=password=<(printf '%s' "$token")`,
 		`k annotate --local -f - confighub.com/token-jti="$jti"`,
 		`cub serviceaccount token revoke kx-delivery "$old"`,
-		"--permission Claim:serviceaccount:kx-argobot",
-		`cub serviceaccount key list kx-argobot -o json | jq -e --arg k "$kid" 'any(.[].UserKey; .Kid == $k)'`,
-		`cub serviceaccount key add kx-argobot --generate "$key_dir/argobot.jwk"`,
-		`cub serviceaccount key delete kx-argobot "$old"`,
+		"--permission Claim:serviceaccount:kx-k8sbot",
+		`cub serviceaccount key list kx-k8sbot -o json | jq -e --arg k "$kid" 'any(.[].UserKey; .Kid == $k)'`,
+		`cub serviceaccount key add kx-k8sbot --generate "$key_dir/k8sbot.jwk"`,
+		`cub serviceaccount key delete kx-k8sbot "$old"`,
 		`cub release list --space "$1" --where "Published = true"`,
 		`this script needs v0.9.0 or later`,
 	} {
@@ -267,7 +287,7 @@ func TestWriteHandoverScript(t *testing.T) {
 	// would keep a copy of the token or key in last-applied-configuration.
 	for _, w := range []string{
 		`k annotate --local -f - confighub.com/token-jti="$jti" -o yaml | write_secret argocd confighub-kx-targets`,
-		"--dry-run=client -o yaml | write_secret argobot argobot-secrets",
+		"--dry-run=client -o yaml | write_secret k8sbot k8sbot-secrets",
 	} {
 		if !strings.Contains(script, w) {
 			t.Errorf("handover.sh lacks %q", w)
@@ -283,32 +303,34 @@ func TestWriteHandoverScript(t *testing.T) {
 			t.Errorf("handover.sh still has %q", bad)
 		}
 	}
-	manifest, err := os.ReadFile(filepath.Join(out, "argobot.yaml"))
+	manifest, err := os.ReadFile(filepath.Join(out, "k8sbot.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	check(t, "argobot.yaml", string(manifest))
+	check(t, "k8sbot.yaml", string(manifest))
 }
 
-func TestArgobotHasOnlyWhatItNeeds(t *testing.T) {
-	m := argobotManifest("kx-targets")
+func TestK8sbotHasOnlyWhatItNeeds(t *testing.T) {
+	m := k8sbotManifest("kx-targets")
 	for _, w := range []string{
-		"image: " + ArgobotImage,
+		"image: " + K8sbotImage,
 		`resources: ["applications"]`,
 		`verbs: ["get", "list", "watch", "patch"]`,
-		"name: argobot-secrets",
+		"name: k8sbot-secrets",
 		"key: CONFIGHUB_AUTH_PRIVATE_KEY",
-		"value: kx-targets/argobot",
+		"value: kx-targets/k8sbot",
+		"value: argocd\n",
+		"namespace: k8sbot",
 	} {
 		if !strings.Contains(m, w) {
-			t.Errorf("argobot.yaml lacks %q", w)
+			t.Errorf("k8sbot.yaml lacks %q", w)
 		}
 	}
-	// Kubara's Argo CD namespace holds repository credentials; argobot must
+	// Kubara's Argo CD namespace holds repository credentials; k8sbot must
 	// not be able to read them, nor anything outside Applications.
 	for _, bad := range []string{`"secrets"`, "- secrets", `"*"`, "ClusterRole", "CONFIGHUB_WORKER", "ARGO_SYNC_MODE", "CONFIGHUB_SUBSCRIPTION_NAME"} {
 		if strings.Contains(m, bad) {
-			t.Errorf("argobot.yaml grants or holds %q", bad)
+			t.Errorf("k8sbot.yaml grants or holds %q", bad)
 		}
 	}
 }
@@ -382,7 +404,7 @@ func TestWriteHandoverScriptForAPlainHTTPGateway(t *testing.T) {
 		"--from-literal=url=oci://host.docker.internal:5000/space/kx- \\\n  --from-literal=insecureOCIForceHttp=true \\\n",
 		"--gateway host.docker.internal:5000 ",
 		"case \"$(reads \"$app\")\" in oci://host.docker.internal:5000/*)",
-		// argobot reaches ConfigHub at the address the hub knows it by.
+		// k8sbot reaches ConfigHub at the address the hub knows it by.
 		"--from-literal=CONFIGHUB_URL='http://host.docker.internal:9090' \\\n",
 	} {
 		if !strings.Contains(script, w) {
@@ -394,7 +416,7 @@ func TestWriteHandoverScriptForAPlainHTTPGateway(t *testing.T) {
 			t.Errorf("handover.sh has %q", bad)
 		}
 	}
-	// ConfigHub's own gateway serves TLS: no insecure credential, and argobot uses cub's context.
+	// ConfigHub's own gateway serves TLS: no insecure credential, and k8sbot uses cub's context.
 	def := write(Options{})
 	if strings.Contains(def, "insecureOCIForceHttp") || !strings.Contains(def, "cub context get -o jq=.coordinate.serverURL") {
 		t.Error("the default handover.sh must use TLS and cub's current context")

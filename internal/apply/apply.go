@@ -169,7 +169,9 @@ func Write(p plan.Plan, opts Options) (Result, error) {
 	line("")
 	line(`step "2/2 A variant per cluster, holding that cluster's own render"`)
 	for _, v := range variants {
-		line("cub variant create %s %s --stage %s --space-pattern template:%s --allow-exists --quiet >/dev/null", v.cluster, p.Prefix+"-"+v.comp+"-base", v.stage, v.space)
+		base := p.Prefix + "-" + v.comp + "-base"
+		line("cub variant create %s %s --stage %s --space-pattern template:%s --change-desc %s --allow-exists --quiet >/dev/null",
+			v.cluster, base, v.stage, v.space, q(fmt.Sprintf("The %s variant of %s, which the %s stage releases", v.cluster, base, v.stage)))
 		if v.file != "" {
 			line("take_render %s %s %s %s", v.space, v.comp, v.file, q(v.desc))
 		} else {
@@ -314,8 +316,12 @@ if [ "${#proposed[@]}" -gt 0 ]; then
     echo "  cub release publish <variant space> --revision ChangeOrder:$base/$order"
   done
 else
-  echo "To change the platform: edit a base, promote the change stage by stage with"
-  echo "  cub changeorder create ... then cub variant promote and cub variant approve."
+  echo "To change the platform: edit a base, then take the change through the stages"
+  echo "in a change order that says why it is made:"
+  echo "  cub changeorder create --space <base> <name> --change-workflow <base>/rollout --description '<why>'"
+  echo "  cub variant promote --change-order <base>/<name> --target-stage <stage>"
+  echo "  cub variant approve --change-order <base>/<name> --stage <stage>"
+  echo "  cub release publish <variant space> --revision ChangeOrder:<base>/<name>"
 fi
 echo "Before handover, Kubara's hub delivers from Git; handover points it at approved releases."
 `)

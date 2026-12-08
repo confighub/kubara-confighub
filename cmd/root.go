@@ -79,7 +79,7 @@ releases, and the ConfigHub Workshop Catalog adds evidence about each chart.
             objects and a manifest, render.json. Offline.
   handover  writes handover.sh, which runs after apply.sh: each cluster gets a
             Target and a first approved release, Kubara's hub reads those
-            releases from ConfigHub instead of Git, and argobot reports each
+            releases from ConfigHub instead of Git, and k8sbot reports each
             one's live status back to ConfigHub.
   check     checks that each cluster runs the release its stage approved.
   handback  writes handback.sh, which hands Kubara's hub back to Git.
@@ -314,12 +314,16 @@ with the release it will read, and stops if Argo CD would delete anything.
 Secrets keep their live values: ConfigHub holds their keys, and each
 ApplicationSet tells Argo CD to leave their data alone.
 
-Last, it installs argobot on the hub. argobot records each Application's sync
+Last, it installs k8sbot on the hub. k8sbot records each Application's sync
 and health on the release it synced, in its variant Space, which ConfigHub's
-Healthy gate reads. It runs as the service account <prefix>-argobot, with a
+Healthy gate reads. It runs as the service account <prefix>-k8sbot, with a
 key, not as you; Argo CD pulls the gateway with a token of <prefix>-delivery.
 Issuing either credential takes Impersonate on the service account, which
 whoever created it has. This needs cub and ConfigHub v0.9.0 or newer.
+
+k8sbot was called argobot. On a hub that cub kubara 0.5 or earlier handed
+over, handover.sh removes argobot, its Channel and its service account
+<prefix>-argobot, and installs k8sbot in their place.
 
 Each first release needs an approval in its stage. By default handover.sh
 approves every stage as you. --approve-stages names the stages it may
@@ -367,7 +371,7 @@ Use the same --prefix and --stages as apply.`,
 			if len(res.OnGit) > 0 {
 				fmt.Fprintf(w, "Left on Git, for services this platform does not enable: %s\n", strings.Join(res.OnGit, ", "))
 			}
-			fmt.Fprintf(w, "Then it installs argobot %s on the hub, which records each release's live status in its variant Space.\n", strings.TrimPrefix(handover.ArgobotImage, "ghcr.io/confighub/argobot:"))
+			fmt.Fprintf(w, "Then it installs k8sbot %s on the hub, which records each release's live status in its variant Space; an argobot an earlier handover installed is removed.\n", strings.TrimPrefix(handover.K8sbotImage, "ghcr.io/confighub/k8sbot:"))
 			if len(res.Approves) > 0 {
 				fmt.Fprintf(w, "It approves each first release as you in: %s.\n", strings.Join(res.Approves, ", "))
 			}
@@ -382,7 +386,7 @@ Use the same --prefix and --stages as apply.`,
 	handoverCmd.Flags().StringVar(&to.Prefix, "prefix", "kubara", "the prefix apply used")
 	handoverCmd.Flags().StringVar(&tStages, "stages", "", "the stage order apply used")
 	handoverCmd.Flags().StringVar(&gateway, "gateway", handover.DefaultGateway, gatewayHelp)
-	handoverCmd.Flags().StringVar(&tURL, "confighub-url", "", "the address argobot reaches ConfigHub at from the hub; by default the server of cub's current context")
+	handoverCmd.Flags().StringVar(&tURL, "confighub-url", "", "the address k8sbot reaches ConfigHub at from the hub; by default the server of cub's current context")
 	handoverCmd.Flags().StringVar(&tApprove, "approve-stages", "", "the stages handover.sh may approve as you, comma-separated, or none; by default every stage. In the others it stops for someone else's approval")
 	handoverCmd.Flags().StringArrayVar(&tCaps, "capabilities", nil, "render the hub with its own Kubernetes version and APIs, read from a kubectl context: <hub>=<context>")
 	_ = handoverCmd.MarkFlagRequired("out")
@@ -396,7 +400,8 @@ Use the same --prefix and --stages as apply.`,
 		Long: `Write handback.sh, which undoes handover on the hub. Each ApplicationSet
 handover pointed at ConfigHub reads Kubara's Git sources again, as Kubara
 generated it. Each AppProject it changed permits only Kubara's sources again.
-argobot and the gateway credential leave the hub.
+k8sbot, or the argobot an earlier version installed, and the gateway credential
+leave the hub.
 
 Before any change, handback.sh compares what each Application manages with
 Kubara's Git render for it, and stops if Argo CD would delete anything. Secrets

@@ -27,9 +27,10 @@
 # AppProject so it permits the gateway, and each routed ApplicationSet, which
 # loses its Git sources. Secrets keep their live values: ConfigHub holds their keys,
 # and each ApplicationSet tells Argo CD to leave their data alone. Step 6
-# installs argobot (argobot.yaml) on the hub, which records each Application's
-# sync and health on the release it synced, in its variant Space. All of it is
-# safe to re-run.
+# installs k8sbot (k8sbot.yaml) on the hub, which records each Application's
+# sync and health on the release it synced, in its variant Space. A hub that
+# cub kubara 0.5 or earlier handed over runs argobot, k8sbot's old name: step 6
+# removes it first. All of it is safe to re-run.
 set -euo pipefail
 cd "$(dirname "$0")"
 k() { kubectl ${HUB_CONTEXT:+--context "$HUB_CONTEXT"} "$@"; }
@@ -203,7 +204,7 @@ for tool in jq openssl; do command -v "$tool" >/dev/null || { echo "this script 
 for space in kx-traefik-base kx-traefik-hub kx-traefik-edge kx-homer-dashboard-base kx-homer-dashboard-hub kx-argo-cd-base kx-argo-cd-hub; do
   cub space get "$space" --quiet >/dev/null 2>&1 || { echo "$space is missing: run apply.sh first"; exit 1; }
 done
-# Service accounts, which the Targets grant and argobot runs as, came with
+# Service accounts, which the Targets grant and k8sbot runs as, came with
 # cub and ConfigHub v0.9.0.
 # A build that names no version is let through.
 # awk reads all of what cub prints: ending early would end cub with a broken
@@ -223,28 +224,26 @@ cub space create kx-targets --allow-exists --quiet
 # Two service accounts, neither with a role in the organization:
 # - kx-delivery, which Argo CD pulls the gateway with: View finds each Target,
 #   ViewChildren pulls the releases published for it;
-# - kx-argobot, which argobot runs as: the same, and EditChildren, which is what
+# - kx-k8sbot, which k8sbot runs as: the same, and EditChildren, which is what
 #   lets it record a release's live status.
 # Two, so that the token in Argo CD's repository Secret cannot write live status.
 cub serviceaccount create kx-delivery --allow-exists --quiet
-cub serviceaccount create kx-argobot --allow-exists --quiet
+cub serviceaccount create kx-k8sbot --allow-exists --quiet
 cub target create hub --space kx-targets --allow-exists --quiet
 cub target create edge --space kx-targets --allow-exists --quiet
 # The grants, as an update, so a Target an earlier run made gets them too.
 for t in hub edge; do
   cub target update "$t" --space kx-targets --permission View:serviceaccount:kx-delivery --permission ViewChildren:serviceaccount:kx-delivery \
-    --permission View:serviceaccount:kx-argobot --permission ViewChildren:serviceaccount:kx-argobot --permission EditChildren:serviceaccount:kx-argobot --quiet
+    --permission View:serviceaccount:kx-k8sbot --permission ViewChildren:serviceaccount:kx-k8sbot --permission EditChildren:serviceaccount:kx-k8sbot --quiet
 done
 
 step "2/6 Each variant releases to its own cluster's Target"
-cub unit set-target --space kx-traefik-hub traefik kx-targets/hub --quiet
-cub space update kx-traefik-hub --release-target kx-targets/hub --quiet
-cub unit set-target --space kx-traefik-edge traefik kx-targets/edge --quiet
-cub space update kx-traefik-edge --release-target kx-targets/edge --quiet
-cub unit set-target --space kx-homer-dashboard-hub homer-dashboard kx-targets/hub --quiet
-cub space update kx-homer-dashboard-hub --release-target kx-targets/hub --quiet
-cub unit set-target --space kx-argo-cd-hub argo-cd kx-targets/hub --quiet
-cub space update kx-argo-cd-hub --release-target kx-targets/hub --quiet
+# From ConfigHub v0.10 a Unit is released to its Space's release Target, so
+# setting that on the Space sets it on each Unit.
+cub space update --patch kx-traefik-hub --release-target kx-targets/hub --quiet
+cub space update --patch kx-traefik-edge --release-target kx-targets/edge --quiet
+cub space update --patch kx-homer-dashboard-hub --release-target kx-targets/hub --quiet
+cub space update --patch kx-argo-cd-hub --release-target kx-targets/hub --quiet
 
 step "3/6 Kubara's ApplicationSets read ConfigHub: a change to the argo-cd base"
 cub unit data --space kx-argo-cd-base argo-cd -O argo-cd/current.yaml
@@ -392,54 +391,61 @@ for app in hub-traefik edge-traefik hub-homer-dashboard hub-argocd; do
 done
 [ "$left" = 0 ] || { echo "Some Applications do not read ConfigHub yet. Re-run this script once the hub is idle."; exit 1; }
 
-step "6/6 argobot records each Application's live status on the release it synced"
-# argobot runs as kx-argobot, which step 1 gave EditChildren on each Target, and
-# hears of each published release on the Channel kx-targets/argobot.
-# A Channel made for an earlier kx-argobot, deleted and made again since, names
+step "6/6 k8sbot records each Application's live status on the release it synced"
+# A hub that cub kubara 0.5 or earlier handed over runs argobot, k8sbot's old
+# name. Two bots would sync and report the same Applications, so argobot
+# leaves the hub first, with its namespace, which holds its key.
+if k get namespace argobot >/dev/null 2>&1; then
+  k delete namespace argobot >/dev/null && echo "removed argobot from the hub: k8sbot takes its place"
+fi
+k -n argocd delete role,rolebinding argobot --ignore-not-found
+# k8sbot runs as kx-k8sbot, which step 1 gave EditChildren on each Target, and
+# hears of each published release on the Channel kx-targets/k8sbot.
+# A Channel made for an earlier kx-k8sbot, deleted and made again since, names
 # that account's old identity. Adding the new one takes Claim on the Channel,
 # which its maker does not have, so such a Channel is made again instead.
-bot_uid=$(cub serviceaccount get kx-argobot -o jq=.ServiceAccount.UserID | tr -d '"')
-make_channel() { echo '[{"EventTypes":["release.published"]}]' | cub channel create argobot --space kx-targets --subscriptions - --permission Claim:serviceaccount:kx-argobot --quiet; }
-if claims=$(cub channel get kx-targets/argobot -o 'jq=.Channel.Permissions.Claim.UserIDs // {} | keys | join(" ")' 2>/dev/null); then
+bot_uid=$(cub serviceaccount get kx-k8sbot -o jq=.ServiceAccount.UserID | tr -d '"')
+make_channel() { echo '[{"EventTypes":["release.published"]}]' | cub channel create k8sbot --space kx-targets --subscriptions - --permission Claim:serviceaccount:kx-k8sbot --quiet; }
+if claims=$(cub channel get kx-targets/k8sbot -o 'jq=.Channel.Permissions.Claim.UserIDs // {} | keys | join(" ")' 2>/dev/null); then
   case " $(printf '%s' "$claims" | tr -d '"') " in
     *" $bot_uid "*) ;;
-    *) cub channel update kx-targets/argobot --patch --permission Claim:serviceaccount:kx-argobot --quiet 2>/dev/null || { cub channel delete kx-targets/argobot --quiet && make_channel; } ;;
+    *) cub channel update kx-targets/k8sbot --patch --permission Claim:serviceaccount:kx-k8sbot --quiet 2>/dev/null || { cub channel delete kx-targets/k8sbot --quiet && make_channel; } ;;
   esac
 else
   make_channel
 fi
-# Its credential is a key of kx-argobot; ConfigHub keeps only the public half. A key
-# argobot's Secret already holds is kept while ConfigHub still lists it. One it
+# Its credential is a key of kx-k8sbot; ConfigHub keeps only the public half. A key
+# k8sbot's Secret already holds is kept while ConfigHub still lists it. One it
 # no longer lists, after the account was deleted and made again say, is
 # replaced, and so are keys this script added earlier for this hub.
-k create namespace argobot --dry-run=client -o yaml | k apply -f - >/dev/null
-key=$(k -n argobot get secret argobot-secrets -o jsonpath='{.data.CONFIGHUB_AUTH_PRIVATE_KEY}' 2>/dev/null | base64 --decode 2>/dev/null || true)
+k create namespace k8sbot --dry-run=client -o yaml | k apply -f - >/dev/null
+key=$(k -n k8sbot get secret k8sbot-secrets -o jsonpath='{.data.CONFIGHUB_AUTH_PRIVATE_KEY}' 2>/dev/null | base64 --decode 2>/dev/null || true)
 kid=""; [ -z "$key" ] || kid=$(printf '%s' "$key" | thumbprint 2>/dev/null) || kid=""
-if [ -n "$kid" ] && cub serviceaccount key list kx-argobot -o json | jq -e --arg k "$kid" 'any(.[].UserKey; .Kid == $k)' >/dev/null; then
-  echo "argobot's key of kx-argobot is still registered: kept"
+if [ -n "$kid" ] && cub serviceaccount key list kx-k8sbot -o json | jq -e --arg k "$kid" 'any(.[].UserKey; .Kid == $k)' >/dev/null; then
+  echo "k8sbot's key of kx-k8sbot is still registered: kept"
 else
   key_dir=$(mktemp -d)
   trap 'rm -rf "$key_dir"' EXIT
-  cub serviceaccount key add kx-argobot --generate "$key_dir/argobot.jwk" --description 'argobot on Kubara'\''s hub, kx' >/dev/null || { no_impersonate kx-argobot; exit 1; }
-  key=$(cat "$key_dir/argobot.jwk"); kid=$(printf '%s' "$key" | thumbprint)
+  cub serviceaccount key add kx-k8sbot --generate "$key_dir/k8sbot.jwk" --description 'k8sbot on Kubara'\''s hub, kx' >/dev/null || { no_impersonate kx-k8sbot; exit 1; }
+  key=$(cat "$key_dir/k8sbot.jwk"); kid=$(printf '%s' "$key" | thumbprint)
   rm -rf "$key_dir"
 fi
-k -n argobot create secret generic argobot-secrets \
+k -n k8sbot create secret generic k8sbot-secrets \
   --from-file=CONFIGHUB_URL=<(cub context get -o jq=.coordinate.serverURL | tr -d '\n') \
   --from-file=CONFIGHUB_AUTH_PRIVATE_KEY=<(printf '%s' "$key") \
-  --dry-run=client -o yaml | write_secret argobot argobot-secrets
+  --dry-run=client -o yaml | write_secret k8sbot k8sbot-secrets
 unset key
-{ cub serviceaccount key list kx-argobot -o json || { echo "could not list the keys of kx-argobot, so earlier ones are not removed" >&2; echo '[]'; }; } | jq -r --arg d 'argobot on Kubara'\''s hub, kx' --arg k "$kid" '.[].UserKey | select(.Description == $d and .Kid != $k) | .Kid' |
-  while read -r old; do cub serviceaccount key delete kx-argobot "$old" >/dev/null && echo "removed an earlier key of kx-argobot" || echo "could not remove an earlier key of kx-argobot: cub serviceaccount key delete kx-argobot $old"; done
+{ cub serviceaccount key list kx-k8sbot -o json || { echo "could not list the keys of kx-k8sbot, so earlier ones are not removed" >&2; echo '[]'; }; } | jq -r --arg d 'k8sbot on Kubara'\''s hub, kx' --arg k "$kid" '.[].UserKey | select(.Description == $d and .Kid != $k) | .Kid' |
+  while read -r old; do cub serviceaccount key delete kx-k8sbot "$old" >/dev/null && echo "removed an earlier key of kx-k8sbot" || echo "could not remove an earlier key of kx-k8sbot: cub serviceaccount key delete kx-k8sbot $old"; done
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-k apply -f argobot.yaml
-k -n argobot rollout restart deployment/argobot >/dev/null
-k -n argobot rollout status deployment/argobot --timeout=180s || { echo "argobot did not start. What it said: kubectl -n argobot logs deployment/argobot"; exit 1; }
-# argobot records a release's status when it starts, and again whenever the
+k apply -f k8sbot.yaml
+k -n k8sbot rollout restart deployment/k8sbot >/dev/null
+k -n k8sbot rollout status deployment/k8sbot --timeout=180s || { echo "k8sbot did not start. What it said: kubectl -n k8sbot logs deployment/k8sbot"; exit 1; }
+# k8sbot records a release's status when it starts, and again whenever the
 # Application changes. Wait until each variant Space's newest published
-# release, the one the Healthy gate reads, has one from this start; a release
-# keeps the last status an earlier argobot recorded.
-status() { cub release list --space "$1" --where "Published = true" -o 'jq=[.[].Release] | max_by(.ReleaseNum) | select((.LiveStatus.ObservedAt // "")[0:19] >= "'"${since%Z}"'") | {ReleaseNum, LiveStatus} | tojson'; }
+# release, the one the Healthy gate reads, has one k8sbot wrote since this
+# start; a release keeps the last status an earlier bot recorded.
+status() { cub release list --space "$1" --where "Published = true" -o 'jq=[.[].Release] | max_by(.ReleaseNum) | select(.LiveStatus.Reporter == "k8sbot" and (.LiveStatus.ObservedAt // "")[0:19] >= "'"${since%Z}"'") | {ReleaseNum, LiveStatus} | tojson'; }
 for _ in $(seq 1 60); do
   missing=0
   for space in kx-traefik-hub kx-traefik-edge kx-homer-dashboard-hub kx-argo-cd-hub; do
@@ -456,11 +462,19 @@ for space in kx-traefik-hub kx-traefik-edge kx-homer-dashboard-hub kx-argo-cd-hu
     echo "$space: no live status yet"
   fi
 done
-[ "$missing" = 0 ] || { echo "argobot has not reported every Application. Look at: kubectl -n argobot logs deployment/argobot"; exit 1; }
+[ "$missing" = 0 ] || { echo "k8sbot has not reported every Application. Look at: kubectl -n k8sbot logs deployment/k8sbot"; exit 1; }
+# k8sbot has taken over, so what an earlier handover made in ConfigHub for
+# argobot goes too: its Channel, and its service account kx-argobot, with its keys.
+if cub channel get kx-targets/argobot >/dev/null 2>&1; then
+  cub channel delete kx-targets/argobot --quiet && echo "deleted argobot's Channel kx-targets/argobot" || echo "could not delete argobot's Channel: cub channel delete kx-targets/argobot"
+fi
+if cub serviceaccount get kx-argobot >/dev/null 2>&1; then
+  cub serviceaccount delete kx-argobot --quiet && echo "deleted argobot's service account kx-argobot" || echo "could not delete argobot's service account: cub serviceaccount delete kx-argobot"
+fi
 
 echo
 echo "Done. Kubara's hub now reads each cluster's approved release from ConfigHub,"
-echo "and argobot records each Application's sync and health on the release it synced."
+echo "and k8sbot records each Application's sync and health on the release it synced."
 echo "See it with: cub release list --space <a variant Space>"
 echo "Watch it with: kubectl get applications -n argocd"
 echo "A manual sync must keep RespectIgnoreDifferences, as Kubara's sync options do;"

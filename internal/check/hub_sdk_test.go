@@ -188,7 +188,8 @@ func TestSDKHubRecordsAnAttestation(t *testing.T) {
 		t.Errorf("want a POST to the Space's attestations: %s", sent)
 	}
 	body := sent[strings.Index(sent, " body=")+len(" body="):]
-	if want := `{"Claims":{"argocd.argoproj.io/health":"Healthy"},"ExpiresAt":"0001-01-01T00:00:00Z","Note":"n","Revision":"LastReleasedRevisionNum","Type":"LiveCheck"}`; strings.TrimSpace(body) != want {
+	// From SDK v0.11 an attestation that does not expire leaves ExpiresAt out.
+	if want := `{"Claims":{"argocd.argoproj.io/health":"Healthy"},"Note":"n","Revision":"LastReleasedRevisionNum","Type":"LiveCheck"}`; strings.TrimSpace(body) != want {
 		t.Errorf("body:\n%s\nwant:\n%s", body, want)
 	}
 	if strings.Contains(sent, "dry_run") {

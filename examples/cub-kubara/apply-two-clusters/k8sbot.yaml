@@ -1,27 +1,31 @@
-# argobot, as cub kubara handover installs it on Kubara's hub.
+# k8sbot, as cub kubara handover installs it on Kubara's hub.
 # It records each Argo CD Application's sync and health on the release the
 # Application synced, in the ConfigHub Space its OCI source names.
 # It runs as a service account the Targets grant EditChildren, with a key
-# handover.sh writes to the argobot-secrets Secret, and hears of each published release
-# on the Channel kx-targets/argobot.
+# handover.sh writes to the k8sbot-secrets Secret, and hears of each published release
+# on the Channel kx-targets/k8sbot.
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: argobot
+  name: k8sbot
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: argobot
-  namespace: argobot
+  name: k8sbot
+  namespace: k8sbot
 ---
-# argobot watches Applications, and patches an Application's refresh
+# k8sbot watches Applications, and patches an Application's refresh
 # annotation when ConfigHub publishes a release. It needs nothing else, and
 # nothing outside the Argo CD namespace.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: argobot
+  name: k8sbot-argocd
   namespace: argocd
 rules:
   - apiGroups: ["argoproj.io"]
@@ -31,55 +35,67 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: argobot
+  name: k8sbot-argocd
   namespace: argocd
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: argobot
+  name: k8sbot-argocd
 subjects:
   - kind: ServiceAccount
-    name: argobot
-    namespace: argobot
+    name: k8sbot
+    namespace: k8sbot
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: argobot
-  namespace: argobot
+  name: k8sbot
+  namespace: k8sbot
   labels:
-    app: argobot
+    app: k8sbot
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: argobot
+      app: k8sbot
   template:
     metadata:
       labels:
-        app: argobot
+        app: k8sbot
     spec:
-      serviceAccountName: argobot
+      serviceAccountName: k8sbot
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 3000
+        fsGroup: 2000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-        - name: argobot
-          image: ghcr.io/confighub/argobot:v0.2.3
+        - name: k8sbot
+          image: ghcr.io/confighub/k8sbot:v0.2.14
           env:
             - name: CONFIGHUB_URL
               valueFrom:
                 secretKeyRef:
-                  name: argobot-secrets
+                  name: k8sbot-secrets
                   key: CONFIGHUB_URL
             - name: CONFIGHUB_AUTH_PRIVATE_KEY
               valueFrom:
                 secretKeyRef:
-                  name: argobot-secrets
+                  name: k8sbot-secrets
                   key: CONFIGHUB_AUTH_PRIVATE_KEY
             - name: CONFIGHUB_CHANNEL
-              value: kx-targets/argobot
+              value: kx-targets/k8sbot
+            - name: GITOPS_CONTROLLER
+              value: argocd
             - name: ARGO_NAMESPACE
               value: argocd
             - name: ARGO_REFRESH_TYPE
               value: hard
+          ports:
+            - name: metrics
+              containerPort: 9090
           resources:
             requests:
               cpu: 25m
@@ -88,6 +104,7 @@ spec:
               memory: 128Mi
           securityContext:
             allowPrivilegeEscalation: false
+            privileged: false
             readOnlyRootFilesystem: true
             runAsNonRoot: true
             capabilities:

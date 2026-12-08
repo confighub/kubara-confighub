@@ -175,9 +175,14 @@ func TestWriteHandbackScript(t *testing.T) {
 	prune := strings.Index(script, "would_prune edge-traefik handback/traefik/edge.yaml")
 	restore := strings.Index(script, `restore_appset "$a"`)
 	project := strings.Index(script, "patch appproject hx-dev-dev")
-	argobot := strings.Index(script, "delete namespace argobot")
-	if prune < 0 || restore < prune || project < restore || argobot < project {
-		t.Fatalf("handback.sh must check pruning, then restore the ApplicationSets, then the AppProject, then remove argobot:\n%s", script)
+	bot := strings.Index(script, "k delete namespace k8sbot argobot --ignore-not-found")
+	if prune < 0 || restore < prune || project < restore || bot < project {
+		t.Fatalf("handback.sh must check pruning, then restore the ApplicationSets, then the AppProject, then remove k8sbot, or argobot from an earlier handover:\n%s", script)
+	}
+	for _, w := range []string{"drop_keys kx-k8sbot 'k8sbot on Kubara'\\''s hub, kx'", "drop_keys kx-argobot 'argobot on Kubara'\\''s hub, kx'", "delete role,rolebinding k8sbot-argocd argobot --ignore-not-found"} {
+		if !strings.Contains(script, w) {
+			t.Errorf("handback.sh lacks %q", w)
+		}
 	}
 	if strings.Contains(script, "cub unit") || strings.Contains(script, "cub release") {
 		t.Fatal("handback changes nothing in ConfigHub")

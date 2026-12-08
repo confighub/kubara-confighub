@@ -26,7 +26,10 @@ against ConfigHub v0.8.11: argobot v0.1.9 records live status on each release,
 and the gate refuses a release until dev is Healthy on it. The
 [run of 2026-10-26](run-service-accounts-2026-10-26.log) is the story against
 ConfigHub v0.9.5 with `cub kubara` 0.5.0, where Argo CD and argobot use service
-accounts, then the reinstall case and handback.sh.
+accounts, then the reinstall case and handback.sh. The
+[run of 2026-12-08](run-v011-2026-12-08.log) is the story against
+hub.confighub.com on ConfigHub v0.11.33, with `cub kubara` 0.6.0 and k8sbot,
+argobot's new name. It ran with `CONFIGHUB_AGENT` set, as an agent runs it.
 
 
 ## What you need
@@ -39,7 +42,8 @@ accounts, then the reinstall case and handback.sh.
 - [Kubara](https://github.com/kubara-io/kubara) v0.15 or newer. The lab has run on v0.15.0 and v0.16.0.
 - The `cub` CLI, v0.9.0 or newer, and the plugin: `cub plugin install confighub/kubara-confighub`.
   The plugin from 0.5.0 on needs ConfigHub v0.9.0 or newer too, for service
-  accounts, and `openssl` beside `jq`.
+  accounts, and `openssl` beside `jq`. Against hub.confighub.com, or any
+  ConfigHub from v0.10 on, use the plugin 0.6.0 or newer.
 - A ConfigHub organization, for `run.sh` only. `up.sh` needs no account.
   `run.sh` writes to the organization your current `cub` context points at;
   set `CUB_CONTEXT` to choose another.
@@ -74,9 +78,9 @@ bootstrap, its AppProject and its ApplicationSets.
 | --- | --- |
 | 1 | `cub kubara plan` shows what ConfigHub will hold. It needs no account and changes nothing. |
 | 2 | `cub kubara apply` renders each cluster with its own capabilities, and `apply.sh` creates 6 components and 10 variants in ConfigHub. |
-| 3 | `cub kubara handover` writes `handover.sh`, which releases every variant, points Kubara's ApplicationSets at ConfigHub, and installs argobot on the hub. |
+| 3 | `cub kubara handover` writes `handover.sh`, which releases every variant, points Kubara's ApplicationSets at ConfigHub, and installs k8sbot on the hub. |
 | 4 | `cub kubara check` confirms that each cluster runs the release its stage approved. |
-| 5 | The newest release of each variant Space shows its live status, which argobot records on the release Argo CD synced: sync and health. |
+| 5 | The newest release of each variant Space shows its live status, which k8sbot records on the release Argo CD synced: sync and health. |
 | 6 | Two metrics-server replicas, changed once on the base, and released to dev. `check` fails for metrics-server until Argo CD pulls the release, then passes it. The spoke keeps one replica. |
 | 7 | The same change is promoted, approved and released in prod. `check --record` writes each result into ConfigHub. |
 | 8 | prod now waits for dev to be Healthy. Three replicas reach dev. Until Argo CD syncs the release it holds no live status, and ConfigHub refuses the promotion; prod accepts it once dev reports Healthy for that release. |
@@ -129,7 +133,7 @@ The [recorded run](rebootstrap-2026-09-30.log) followed the
 | Section | What happens |
 | --- | --- |
 | 1 | It records a hash of every Secret on both clusters, and every object the Applications manage. |
-| 2 | `cub kubara handback` writes `handback.sh`, which checks that Argo CD would prune nothing, points each ApplicationSet back at Kubara's Git, and removes argobot and the gateway credential. |
+| 2 | `cub kubara handback` writes `handback.sh`, which checks that Argo CD would prune nothing, points each ApplicationSet back at Kubara's Git, and removes k8sbot and the gateway credential. |
 | 3 | Git delivers what it holds: metrics-server goes back to one replica. Every Secret keeps its value, and no object is pruned. |
 | 4 | A new commit in the lab's Git server reaches the hub. |
 
@@ -163,7 +167,7 @@ which passed each of them.
 
 ```bash
 bash examples/kind-lab/down.sh                  # the clusters and the lab directory
-CONFIGHUB=yes bash examples/kind-lab/down.sh    # and the lab's kubara-* Spaces
+CONFIGHUB=yes bash examples/kind-lab/down.sh    # and the lab's kubara-* Spaces, Components and service accounts
 ```
 
 ## Settings
@@ -179,4 +183,5 @@ CONFIGHUB=yes bash examples/kind-lab/down.sh    # and the lab's kubara-* Spaces
 | `APPROVE_STAGES` | empty: every stage | the stages `handover.sh` may approve, passed to `handover --approve-stages`; `run.sh` only |
 | `NODE_IMAGE` | `kindest/node:v1.35.0` | the kind node image |
 | `GATEWAY` | empty: `oci.hub.confighub.com` | where ConfigHub serves releases, passed to `handover`, `check` and `handback` as `--gateway`; `http://<host>:<port>` for one that serves plain HTTP |
-| `CONFIGHUB_URL` | empty: the server of your `cub` context | where argobot on the hub reaches ConfigHub, passed to `handover --confighub-url`; `run.sh` only |
+| `CONFIGHUB_URL` | empty: the server of your `cub` context | where k8sbot on the hub reaches ConfigHub, passed to `handover --confighub-url`; `run.sh` only |
+| `CONFIGHUB_AGENT` | unset | set it, as an agent's shell does, and `cub` refuses any write that does not say why it is made (ConfigHub v0.11.31). The lab's scripts and the ones `cub kubara` writes give a reason for each |
