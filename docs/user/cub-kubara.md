@@ -120,7 +120,7 @@ What each step needs, with the versions it was tested with:
 | `kubara generate` | [Kubara](https://github.com/kubara-io/kubara) v0.15 or newer (v0.15.0 and v0.16.0). |
 | `apply --capabilities` | a `kubectl` context for each cluster, read only. |
 | `apply.sh` | a ConfigHub organization (v0.8.0) and `cub auth login`, with rights to create Spaces. |
-| `handover.sh`, `handback.sh` | the above, with `cub` and ConfigHub v0.9.0 or newer, rights to create Targets, service accounts and Channels, `kubectl` access to Kubara's hub that can write in the `argocd` and `k8sbot` namespaces, and `jq` and `openssl`. The hub needs Argo CD 3.1 or newer; Kubara ships 3.5. `handover.sh` pulls `ghcr.io/confighub/k8sbot` onto the hub. |
+| `handover.sh`, `handback.sh` | the above, with `cub` and ConfigHub v0.10 or newer (on ConfigHub v0.9, use 0.5.2), rights to create Targets, service accounts and Channels, `kubectl` access to Kubara's hub that can write in the `argocd` and `k8sbot` namespaces, and `jq` and `openssl`. The hub needs Argo CD 3.1 or newer; Kubara ships 3.5. `handover.sh` pulls `ghcr.io/confighub/k8sbot` onto the hub. |
 | `check` | a ConfigHub organization and `cub auth login`, and `kubectl` read access to Kubara's hub. |
 | `cub stack from-kubara`, `cub stack check` | the [ConfigHub Workshop](https://github.com/confighub/cub-workshop) plugin (`cub plugin install confighub/cub-workshop`), with `node` and `oras`. No account. |
 
@@ -135,7 +135,9 @@ Use 0.6.0 or newer with hub.confighub.com, or any ConfigHub from v0.10 on.
 ConfigHub v0.10 took the Target off Units, and the `handover.sh` that 0.5
 writes stops at step 2 with `unknown command "set-target"`. From 0.6.0 it
 sets the release Target on each variant Space, and each Unit takes it from
-there.
+there. A Unit takes its Space's release Target only from ConfigHub v0.10 on,
+so 0.6.0's `handover.sh` needs v0.10 or newer; on ConfigHub v0.9, stay on
+0.5.2.
 
 **Agents can run the scripts.** From ConfigHub v0.11.31, with
 `CONFIGHUB_AGENT` set, `cub` refuses a write that does not say why it is made.
@@ -724,8 +726,8 @@ on the release it synced, in its variant Space. ConfigHub's UI shows it, and a
 stage that requires `Healthy` reads it. `handover.sh` installs k8sbot v0.2.14,
 the release `cub cluster` installs too.
 
-This needs `cub` and ConfigHub v0.9.0 or newer, and `cub kubara` 0.6.0 or
-newer for hub.confighub.com. k8sbot was called argobot: 0.5 installs argobot
+This needs `cub` and ConfigHub v0.10 or newer, with `cub kubara` 0.6.0 or
+newer. k8sbot was called argobot: 0.5 installs argobot
 v0.2.3, 0.4.0 runs argobot as a worker, which ConfigHub has retired, and 0.3.0
 and older install an argobot that writes a Space annotation ConfigHub no
 longer reads.

@@ -42,10 +42,10 @@ again, and hands the hub back to Git.
 - `kind`, `kubectl`, `helm`, `git` and `jq`. The recorded runs used kind
   v0.31.0 with Kubernetes v1.35.0.
 - [Kubara](https://github.com/kubara-io/kubara) v0.15 or newer. The lab has run on v0.15.0 and v0.16.0.
-- The `cub` CLI, v0.9.0 or newer, and the plugin: `cub plugin install confighub/kubara-confighub`.
-  The plugin from 0.5.0 on needs ConfigHub v0.9.0 or newer too, for service
-  accounts, and `openssl` beside `jq`. Against hub.confighub.com, or any
-  ConfigHub from v0.10 on, use the plugin 0.6.0 or newer.
+- The `cub` CLI, v0.10 or newer, and the plugin 0.6.0 or newer:
+  `cub plugin install confighub/kubara-confighub`. It needs ConfigHub v0.10 or
+  newer too, as hub.confighub.com is, and `openssl` beside `jq`. On ConfigHub
+  v0.9, use the plugin 0.5.2.
 - A ConfigHub organization, for `run.sh` only. `up.sh` needs no account.
   `run.sh` writes to the organization your current `cub` context points at;
   set `CUB_CONTEXT` to choose another.
