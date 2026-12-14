@@ -624,7 +624,7 @@ bootstrap-crds is installed by Kubara's bootstrap, not by an ApplicationSet,
 so it stays with Kubara.
 
 `handover.sh` has been run against a live Kubara hub and spoke on kind, with
-Kubara v0.15.0 and v0.16.0 and Argo CD 3.5.2. Every Application synced from
+Kubara v0.15.0, v0.16.0 and v0.19.0. Every Application synced from
 ConfigHub, and nothing was pruned. No workload restarted, and every Secret kept its value. The
 first runs found the Git sources, AppProject and Git sync problems above, and
 the script now handles each. See the
@@ -637,7 +637,12 @@ status is on each release, not on the Space. The
 [run of 2026-12-08](../../examples/kind-lab/run-v011-2026-12-08.log) is the
 whole story against hub.confighub.com on ConfigHub v0.11.33, run as an agent
 runs it, with k8sbot. It then moves a hub from argobot to k8sbot, and hands it
-back to Git.
+back to Git. The
+[run of 2026-12-14](../../examples/kind-lab/run-v019-2026-12-14.log) is the
+whole story on Kubara v0.19.0 (`PlatformSetup`, `2026.50.2` catalogs,
+`cluster-credential-rotator` spoke onboarding) against hub.confighub.com on
+ConfigHub v0.11.41, with `k8sbot` v0.2.18 and `CONFIGHUB_AGENT` set, through
+`handback.sh`.
 
 ## Change the platform after handover
 

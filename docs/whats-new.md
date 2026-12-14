@@ -5,7 +5,7 @@ ConfigHub, without changing how Kubara works. Each Kubara component gets a base,
 gets a variant, and after handover Kubara's hub delivers only what each
 stage approved. The [guide](user/cub-kubara.md) is the full walkthrough.
 
-## 0.7.0 (unreleased)
+## 0.7.0, 2026-12-14
 
 **Kubara v0.19.0 support and k8sbot v0.2.18.**
 
@@ -38,9 +38,20 @@ What changed:
 - **Kind lab updated for Kubara v0.19.0.** `up.sh`, `upgrade.sh`, and
   `rebootstrap.sh` detect Kubara v0.19+ to drop `--env-file` and onboard the
   spoke through `cluster-credential-rotator`, while keeping the v0.15–v0.18 path.
+- **Workshop Helm Catalog snapshot refreshed to `791f91ea5`.** Embedded evidence
+  now covers 192 catalog versions, marking `cert-manager 1.21.3`,
+  `external-secrets 2.15.0`, and `metrics-server 3.14.0` as `checked` in the
+  `2026.50.2` catalogs.
 
-Verified offline with `go vet ./...`, `go test ./...`, `gofmt`, and CI metadata
-checks; a live kind-lab run against Kubara v0.19.0 is pending.
+Checked live on the kind lab against hub.confighub.com (ConfigHub v0.11.41,
+`cub` v0.11.41) with Kubara v0.19.0 (`PlatformSetup` `kubara.io/v1alpha7`,
+`2026.50.2` catalogs) and `CONFIGHUB_AGENT` set: `up.sh` (zero-secret
+generation, `cluster-credential-rotator` spoke onboarding), `run.sh` in full
+(`apply.sh`, `handover.sh` with `k8sbot` v0.2.18 routing all 6 ApplicationSets
+including `cluster-credential-rotator`, `Healthy` gate, `Degraded` block and
+`demote` recovery), and `handback.sh` (0 of 296 objects pruned, all 13
+non-ConfigHub Secrets unchanged, new Git commit synced). See the
+[run of 2026-12-14](../examples/kind-lab/run-v019-2026-12-14.log).
 
 ## 0.6.0, 2026-12-08
 
