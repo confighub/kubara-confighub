@@ -2,11 +2,11 @@ Kubara catalogs  oci://ghcr.io/kubara-io/catalogs/bootstrap:2026.50.2, oci://ghc
 
 Always installed, from the bootstrap catalog
     argo-cd                    hub clusters  (on by default)
-                                 argo-cd 10.20.6  Workshop has 9.5.15, 9.5.17, 10.1.3, 10.2.1, 10.7.0
+                                 argo-cd 10.20.6  Workshop has 9.5.15, 9.5.17, 10.1.3, 10.2.1, 10.7.0, 10.20.0
     bootstrap-crds             hub, spoke clusters  (on by default)
-                                 cert-manager 1.21.3  Workshop has 1.20.2, 1.21.0, 1.21.1
-                                 kube-prometheus-stack 94.6.0  Workshop has 85.3.3, 86.1.0, 87.15.1, 87.19.2, 88.6.3
-                                 external-secrets 2.15.0  Workshop has 2.5.0, 2.7.0, 2.8.0, 2.10.0
+                                 cert-manager 1.21.3  checked: https://confighub.github.io/helm-expt/site/charts/jetstack-cert-manager-v1-21-3.html
+                                 kube-prometheus-stack 94.6.0  Workshop has 84.4.0, 85.3.3, 86.1.0, 87.15.1, 87.19.2, 88.6.3
+                                 external-secrets 2.15.0  checked: https://confighub.github.io/helm-expt/site/charts/external-secrets-external-secrets-2-15-0.html
     cluster-credential-rotator hub clusters  (on by default)
                                  Kubara's own chart; no upstream chart to check
 
@@ -28,7 +28,7 @@ Services you choose, from the general catalog
                                  traefik 42.4.3  Workshop has 41.0.2, 41.4.0
   observability
     kube-prometheus-stack      hub, spoke clusters  (on by default)
-                                 kube-prometheus-stack 94.6.0  Workshop has 85.3.3, 86.1.0, 87.15.1, 87.19.2, 88.6.3
+                                 kube-prometheus-stack 94.6.0  Workshop has 84.4.0, 85.3.3, 86.1.0, 87.15.1, 87.19.2, 88.6.3
                                  prometheus-blackbox-exporter 12.1.1  Workshop has 11.10.0, 11.15.1, 11.18.0
     loki                       hub, spoke clusters  (on by default)
                                  loki 7.7.0  Workshop has 7.0.0, 7.1.0, 7.3.0
@@ -37,9 +37,9 @@ Services you choose, from the general catalog
                                  metrics-server 3.14.0  checked: https://confighub.github.io/helm-expt/site/charts/metrics-server-metrics-server-3-14-0.html
   security
     cert-manager               hub, spoke clusters  (on by default)
-                                 cert-manager 1.21.3  Workshop has 1.20.2, 1.21.0, 1.21.1
+                                 cert-manager 1.21.3  checked: https://confighub.github.io/helm-expt/site/charts/jetstack-cert-manager-v1-21-3.html
     external-secrets           hub, spoke clusters  (on by default)
-                                 external-secrets 2.15.0  Workshop has 2.5.0, 2.7.0, 2.8.0, 2.10.0
+                                 external-secrets 2.15.0  checked: https://confighub.github.io/helm-expt/site/charts/external-secrets-external-secrets-2-15-0.html
     kyverno                    hub, spoke clusters  (on by default)
                                  kyverno 3.10.0  Workshop has 3.8.1, 3.8.2, 3.9.0
     kyverno-policies           hub, spoke clusters  (on by default)
@@ -55,4 +55,4 @@ Services you choose, from the general catalog
                                  velero 12.2.5  Workshop has 12.0.1, 12.1.0
 
 "checked" means the Workshop Catalog has this exact chart version; open its page for what it installs and what it needs.
-Kubara's catalogs stay the source of every service. Workshop Catalog at 3e63edb91.
+Kubara's catalogs stay the source of every service. Workshop Catalog at 791f91ea5.
