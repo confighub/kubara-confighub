@@ -1,0 +1,67 @@
+{
+  "name": "bootstrap",
+  "version": "2026.50.2",
+  "tag": "bootstrap-v2026.50.2",
+  "oci": "oci://ghcr.io/kubara-io/catalogs/bootstrap:2026.50.2",
+  "source": "https://github.com/kubara-io/catalogs/tree/bootstrap-v2026.50.2/bootstrap",
+  "services": [
+    {
+      "name": "argo-cd",
+      "category": "application-management",
+      "chartPath": "argo-cd",
+      "default": "enabled",
+      "clusterTypes": [
+        "hub"
+      ],
+      "wrapperVersion": "1.19.3",
+      "upstream": [
+        {
+          "name": "argo-cd",
+          "version": "10.20.6",
+          "rawVersion": "10.20.6",
+          "repository": "https://argoproj.github.io/argo-helm"
+        }
+      ]
+    },
+    {
+      "name": "bootstrap-crds",
+      "chartPath": "bootstrap-crds",
+      "default": "enabled",
+      "clusterTypes": [
+        "hub",
+        "spoke"
+      ],
+      "wrapperVersion": "1.1.0",
+      "upstream": [
+        {
+          "name": "cert-manager",
+          "version": "1.21.3",
+          "rawVersion": "v1.21.3",
+          "repository": "https://charts.jetstack.io"
+        },
+        {
+          "name": "kube-prometheus-stack",
+          "version": "94.6.0",
+          "rawVersion": "94.6.0",
+          "repository": "https://prometheus-community.github.io/helm-charts"
+        },
+        {
+          "name": "external-secrets",
+          "version": "2.15.0",
+          "rawVersion": "2.15.0",
+          "repository": "https://charts.external-secrets.io"
+        }
+      ]
+    },
+    {
+      "name": "cluster-credential-rotator",
+      "category": "application-management",
+      "chartPath": "cluster-credential-rotator",
+      "default": "enabled",
+      "clusterTypes": [
+        "hub"
+      ],
+      "wrapperVersion": "1.0.0"
+    }
+  ]
+}

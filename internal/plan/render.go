@@ -87,7 +87,11 @@ func Render(p Plan) string {
 	if p.Generated {
 		w("  cub kubara apply %s --out <dir>   # render each cluster and write apply.sh, the cub steps above", p.Source)
 	} else {
-		w("  kubara --work-dir %s --config-file config.yaml --env-file .env generate --helm", p.Source)
+		if p.ConfigVersion == "v1alpha7" {
+			w("  kubara --work-dir %s --config-file config.yaml generate --helm", p.Source)
+		} else {
+			w("  kubara --work-dir %s --config-file config.yaml --env-file .env generate --helm", p.Source)
+		}
 		w("  cub kubara plan %s   # again, with the versions Kubara wrote", p.Source)
 	}
 	w("")

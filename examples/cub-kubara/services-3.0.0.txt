@@ -50,4 +50,4 @@ Services you choose, from the general catalog
                                  velero 12.1.0  checked: https://confighub.github.io/helm-expt/site/charts/velero-velero-12-1-0.html
 
 "checked" means the Workshop Catalog has this exact chart version; open its page for what it installs and what it needs.
-Kubara's catalogs stay the source of every service. Workshop Catalog at 3e63edb91.
+Kubara's catalogs stay the source of every service. Workshop Catalog at 791f91ea5.

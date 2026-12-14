@@ -309,3 +309,100 @@ func TestStagesMustNameEveryStageOnce(t *testing.T) {
 		t.Errorf("stages = %v, want the order --stages names", got)
 	}
 }
+
+func TestServicesCatalog2026(t *testing.T) {
+	boot, general, err := catalog.Pair("2026.50.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := catalog.LoadWorkshop()
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(t, "services-2026.50.2.txt", RenderServices(boot, general, w))
+}
+
+const platformSetup2026 = `apiVersion: kubara.io/v1alpha7
+kind: PlatformSetup
+metadata:
+  name: platform
+spec:
+  bootstrapCatalog: oci://ghcr.io/kubara-io/catalogs/bootstrap:2026.50.2
+  gitops:
+    engine: argocd
+    selfManaged: enabled
+    clusterSecrets:
+      provider: auto-rotator
+    repo:
+      authMode: https
+      git:
+        configs: {url: https://github.com/example/platform.git, targetRevision: main}
+        components: {url: https://github.com/example/platform.git, targetRevision: main}
+  hub:
+    name: hub
+    stage: dev
+    dnsName: hub.traefik.me
+    catalogs: [oci://ghcr.io/kubara-io/catalogs/general:2026.50.2]
+    services: {cert-manager: {status: enabled}, homer-dashboard: {status: enabled}}
+  spokes:
+    - name: edge
+      stage: prod
+      dnsName: edge.traefik.me
+      catalogs: [oci://ghcr.io/kubara-io/catalogs/general:2026.50.2]
+      services: {cert-manager: {status: enabled}}
+`
+
+// Kubara v0.19.0 PlatformSetup (kubara.io/v1alpha7) with 2026.50.2 catalogs
+// plans cleanly, includes cluster-credential-rotator on the hub, and prints
+// kubara generate without --env-file.
+func TestPlanPlatformSetupV1Alpha7(t *testing.T) {
+	pl, err := Build(writeConfig(t, platformSetup2026), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pl.Problems) != 0 || len(pl.Notes) != 0 {
+		t.Fatalf("problems %v, notes %v", pl.Problems, pl.Notes)
+	}
+	if pl.Bootstrap.Version != "2026.50.2" || pl.General.Version != "2026.50.2" {
+		t.Fatalf("catalogs = bootstrap %s, general %s", pl.Bootstrap.Version, pl.General.Version)
+	}
+	got := map[string]string{}
+	for _, c := range pl.Components {
+		var clusters []string
+		for _, v := range c.Variants {
+			clusters = append(clusters, v.Cluster)
+		}
+		got[c.Name] = c.Catalog + " " + strings.Join(clusters, ",")
+	}
+	want := map[string]string{
+		"argo-cd":                    "bootstrap 2026.50.2 hub",
+		"bootstrap-crds":             "bootstrap 2026.50.2 hub,edge",
+		"cluster-credential-rotator": "bootstrap 2026.50.2 hub",
+		"cert-manager":               "general 2026.50.2 hub,edge",
+		"homer-dashboard":            "general 2026.50.2 hub",
+	}
+	for name, w := range want {
+		if got[name] != w {
+			t.Errorf("%s = %q, want %q", name, got[name], w)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("components = %v", got)
+	}
+	rendered := Render(pl)
+	if strings.Contains(rendered, "--env-file") || !strings.Contains(rendered, "--config-file config.yaml generate --helm") {
+		t.Errorf("v1alpha7 plan Next should omit --env-file:\n%s", rendered)
+	}
+	// Non-Argo engine and disabled selfManaged are surfaced as problems.
+	bad := strings.Replace(platformSetup2026, "engine: argocd\n    selfManaged: enabled", "engine: flux\n    selfManaged: disabled", 1)
+	plBad, err := Build(writeConfig(t, bad), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(plBad.Problems, "\n")
+	for _, w := range []string{`gitops.engine is "flux"`, "hub hub has gitops.selfManaged disabled"} {
+		if !strings.Contains(joined, w) {
+			t.Errorf("problems lack %q:\n%s", w, joined)
+		}
+	}
+}

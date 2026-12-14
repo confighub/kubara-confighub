@@ -77,8 +77,8 @@ type WorkshopBase struct {
 }
 
 // DefaultVersion is the catalog version cub kubara uses when none is given:
-// the default of the Kubara release it targets.
-const DefaultVersion = "3.0.0"
+// the default of the Kubara release it targets (Kubara v0.19.0).
+const DefaultVersion = "2026.50.2"
 
 var ociRef = regexp.MustCompile(`^oci://ghcr\.io/kubara-io/catalogs/([a-z0-9-]+):v?([0-9A-Za-z.\-]+)$`)
 

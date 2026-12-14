@@ -106,8 +106,13 @@ func Build(p platform.Platform, opts Options) (Plan, error) {
 		opts.Prefix = "kubara"
 	}
 	out := Plan{Source: p.Dir, Generated: len(p.Generated) > 0, ConfigVersion: p.Config.Version, Prefix: opts.Prefix}
-	if p.Config.Version != "v1alpha4" {
-		out.Problems = append(out.Problems, fmt.Sprintf("config version is %q; cub kubara reads Kubara's v1alpha4 config", p.Config.Version))
+	switch p.Config.Version {
+	case "v1alpha4", "v1alpha5", "v1alpha6", "v1alpha7":
+	default:
+		out.Problems = append(out.Problems, fmt.Sprintf("config version is %q; cub kubara reads Kubara's v1alpha4-v1alpha7 configs", p.Config.Version))
+	}
+	if p.Config.GitOps != nil && p.Config.GitOps.Engine != "" && p.Config.GitOps.Engine != "argocd" {
+		out.Problems = append(out.Problems, fmt.Sprintf("gitops.engine is %q; cub kubara supports Argo CD hubs", p.Config.GitOps.Engine))
 	}
 	version, problems := p.Config.CatalogVersion()
 	out.Problems = append(out.Problems, problems...)
@@ -143,7 +148,11 @@ func Build(p platform.Platform, opts Options) (Plan, error) {
 			out.Problems = append(out.Problems, fmt.Sprintf("spoke %s has argocd.selfManaged enabled; in Kubara's hub-and-spoke the hub's Argo CD delivers to spokes, so set it to disabled", cl.Name))
 		}
 		if cl.Type == "hub" && sm == "disabled" {
-			out.Problems = append(out.Problems, fmt.Sprintf("hub %s has argocd.selfManaged disabled; the hub runs the Argo CD that delivers to the spokes", cl.Name))
+			field := "argocd.selfManaged"
+			if p.Config.IsPlatformSetup() {
+				field = "gitops.selfManaged"
+			}
+			out.Problems = append(out.Problems, fmt.Sprintf("hub %s has %s disabled; the hub runs the Argo CD that delivers to the spokes", cl.Name, field))
 		}
 	}
 	if hubs == 0 {

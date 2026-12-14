@@ -3,9 +3,15 @@ package catalog
 import "testing"
 
 func TestParseRef(t *testing.T) {
-	name, version, ok := ParseRef("oci://ghcr.io/kubara-io/catalogs/general:3.0.0")
-	if !ok || name != "general" || version != "3.0.0" {
-		t.Fatalf("got %q %q %v", name, version, ok)
+	for _, tc := range []struct{ ref, name, ver string }{
+		{"oci://ghcr.io/kubara-io/catalogs/general:3.0.0", "general", "3.0.0"},
+		{"oci://ghcr.io/kubara-io/catalogs/general:2026.50.2", "general", "2026.50.2"},
+		{"oci://ghcr.io/kubara-io/catalogs/bootstrap:2026.50.2", "bootstrap", "2026.50.2"},
+	} {
+		name, version, ok := ParseRef(tc.ref)
+		if !ok || name != tc.name || version != tc.ver {
+			t.Fatalf("ParseRef(%q) = %q %q %v", tc.ref, name, version, ok)
+		}
 	}
 	if _, _, ok := ParseRef("oci://example.com/other:1"); ok {
 		t.Fatal("a non-Kubara reference parsed")
@@ -47,9 +53,19 @@ func TestMatchOnlyClaimsTheExactVersionFromTheSameRepository(t *testing.T) {
 }
 
 func TestEmbeddedSnapshotsLoad(t *testing.T) {
-	for _, v := range []string{"1.1.0", "3.0.0", "5.1.0"} {
-		if _, _, err := Pair(v); err != nil {
+	for _, v := range []string{"1.1.0", "3.0.0", "5.1.0", "2026.50.2"} {
+		boot, general, err := Pair(v)
+		if err != nil {
 			t.Errorf("%s: %v", v, err)
+			continue
+		}
+		if v == "2026.50.2" {
+			if boot.Version != "2026.50.2" || general.Version != "2026.50.2" {
+				t.Errorf("2026.50.2 pair = bootstrap %s, general %s", boot.Version, general.Version)
+			}
+			if _, ok := boot.Service("cluster-credential-rotator"); !ok {
+				t.Errorf("bootstrap 2026.50.2 lacks cluster-credential-rotator")
+			}
 		}
 	}
 	w, err := LoadWorkshop()

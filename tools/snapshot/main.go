@@ -32,7 +32,7 @@ import (
 const catalogsRepo = "kubara-io/catalogs"
 
 func main() {
-	tags := flag.String("tags", "bootstrap-1.1.0,general-1.1.0,bootstrap-v3.0.0,general-v3.0.0,bootstrap-v5.0.1,general-v5.1.0", "catalog release tags to snapshot")
+	tags := flag.String("tags", "bootstrap-1.1.0,general-1.1.0,bootstrap-v3.0.0,general-v3.0.0,bootstrap-v5.0.1,general-v5.1.0,bootstrap-v2026.50.2,general-v2026.50.2", "catalog release tags to snapshot")
 	helmExpt := flag.String("helm-expt", "", "path to a checkout of github.com/confighub/helm-expt")
 	out := flag.String("out", "internal/catalog/data", "where to write the snapshot")
 	flag.Parse()

@@ -117,7 +117,7 @@ What each step needs, with the versions it was tested with:
 | --- | --- |
 | `services`, `init`, `plan` | the `cub` CLI (v0.8.0) and the plugin. No account. |
 | `render` | the above, and `helm` (v4.1). No account. Helm may need network access to fetch charts. |
-| `kubara generate` | [Kubara](https://github.com/kubara-io/kubara) v0.15 or newer (v0.15.0 and v0.16.0). |
+| `kubara generate` | [Kubara](https://github.com/kubara-io/kubara) v0.15 or newer (v0.19.0 supported offline; live runs recorded on v0.15.0 and v0.16.0). |
 | `apply --capabilities` | a `kubectl` context for each cluster, read only. |
 | `apply.sh` | a ConfigHub organization (v0.8.0) and `cub auth login`, with rights to create Spaces. |
 | `handover.sh`, `handback.sh` | the above, with `cub` and ConfigHub v0.10 or newer (on ConfigHub v0.9, use 0.5.2), rights to create Targets, service accounts and Channels, `kubectl` access to Kubara's hub that can write in the `argocd` and `k8sbot` namespaces, and `jq` and `openssl`. The hub needs Argo CD 3.1 or newer; Kubara ships 3.5. `handover.sh` pulls `ghcr.io/confighub/k8sbot` onto the hub. |
@@ -164,7 +164,8 @@ the hub knows it by another address, pass it to `handover` as
 cub kubara services
 ```
 
-This lists the services in Kubara's 3.0 catalogs, the default for Kubara v0.16.
+This lists the services in Kubara's `2026.50.2` catalogs, the default for
+Kubara v0.19.0 (including `cluster-credential-rotator` on the hub).
 The bootstrap catalog's services are always installed. You choose from the
 general catalog's services. Under each service is the upstream chart and version
 Kubara pins, with what the Workshop Catalog says about it:
@@ -178,10 +179,10 @@ Kubara pins, with what the Workshop Catalog says about it:
 turn it off. `cub kubara init` enables only the services you pass with
 `--services`.
 
-Add `--catalog-version 5.1.0` for Kubara's newest catalogs, or
-`--catalog-version 1.1.0` for the ones the committed examples use. Kubara
-released general 5.1.0 with bootstrap 5.0.1, so `init` writes that pair, and
-`plan` reads it. 5.1.0 adds crossplane, in a new infrastructure category.
+Add `--catalog-version 5.1.0` or `--catalog-version 3.0.0` for Kubara v0.15–v0.18
+platforms, or `--catalog-version 1.1.0` for the committed reference examples.
+Kubara released general 5.1.0 with bootstrap 5.0.1, so `init` writes that pair,
+and `plan` reads it. 5.1.0 adds crossplane, in a new infrastructure category.
 There is no general 5.0.1.
 
 ## Start a new platform
@@ -215,16 +216,21 @@ issuer stays unready until you do.
 Then let Kubara generate the platform:
 
 ```bash
-cp my-platform/.env.example my-platform/.env   # then fill in the values it asks for
-kubara --work-dir my-platform --config-file config.yaml --env-file .env generate --helm
+kubara --work-dir my-platform --config-file config.yaml generate --helm
 ```
 
-`.env` holds the Argo CD password and your Git token, so it must stay out of
-Git. `init` writes a `.gitignore` that leaves out `.env`, `**/charts/`,
-`**/Chart.lock` and `**/*.tgz`, as Kubara's own `kubara init --prep` does.
-Helm writes the last three when it fetches a chart's dependencies. If the
-directory already has a `.gitignore`, `init` keeps every line and adds only
-the ones it lacks, and says which.
+On Kubara v0.19.0+, `kubara generate` reads neither `.env` nor environment
+variables, so no secrets enter generation. `.env` (or OS environment variables
+`GITOPS_*` and `ARGOCD_PASSWORD`) is optional and used only during
+`kubara bootstrap`. On Kubara v0.15–v0.18 (with `--catalog-version 3.0.0` or
+`5.1.0`), copy `.env.example` to `.env` and pass `--env-file .env` to
+`kubara generate --helm`.
+
+`.env` holds optional bootstrap credentials, so it must stay out of Git. `init`
+writes a `.gitignore` that leaves out `.env`, `**/charts/`, `**/Chart.lock` and
+`**/*.tgz`. Helm writes the last three when it fetches a chart's dependencies.
+If the directory already has a `.gitignore`, `init` keeps every line and adds
+only the ones it lacks, and says which.
 
 ## See the plan
 
@@ -673,7 +679,7 @@ the new catalogs in `config.yaml`, let Kubara generate the platform again, and
 push it to Git as you always do. Then run `apply` again, and its script:
 
 ```bash
-kubara --work-dir my-platform --config-file config.yaml --env-file .env generate --helm
+kubara --work-dir my-platform --config-file config.yaml generate --helm
 cub kubara apply my-platform --out my-platform-confighub --capabilities ...
 bash my-platform-confighub/apply.sh
 ```
@@ -723,8 +729,10 @@ CD stayed on 3.5.2.
 After handover, [k8sbot](https://github.com/confighub/k8sbot) runs on the
 hub. It watches every Argo CD Application and records the Application's state
 on the release it synced, in its variant Space. ConfigHub's UI shows it, and a
-stage that requires `Healthy` reads it. `handover.sh` installs k8sbot v0.2.14,
-the release `cub cluster` installs too.
+stage that requires `Healthy` reads it. `handover.sh` installs k8sbot v0.2.18.
+`OBSERVE_CONFIG_FILE` and `CONFIGHUB_TARGET` stay unset on the hub deployment,
+so k8sbot observes no cluster Secrets back into ConfigHub (including short-lived
+spoke credentials rotated by Kubara's `cluster-credential-rotator`).
 
 This needs `cub` and ConfigHub v0.10 or newer, with `cub kubara` 0.6.0 or
 newer. k8sbot was called argobot: 0.5 installs argobot

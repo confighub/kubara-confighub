@@ -131,9 +131,14 @@ Guide: https://github.com/confighub/kubara-confighub/blob/main/docs/user/cub-kub
 				fmt.Fprintf(w, "left out %s\n", s)
 			}
 			fmt.Fprintln(w, res.GitIgnore)
-			fmt.Fprintf(w, "\nNext\n  cp %s/.env.example %s/.env   # then fill in the values it asks for\n", opts.Out, opts.Out)
-			fmt.Fprintf(w, "  kubara --work-dir %s --config-file config.yaml --env-file .env generate --helm\n", opts.Out)
-			fmt.Fprintf(w, "  cub kubara plan %s\n", opts.Out)
+			if initcfg.UsesPlatformSetup(opts.CatalogVersion) {
+				fmt.Fprintf(w, "\nNext\n  kubara --work-dir %s --config-file config.yaml generate --helm\n", opts.Out)
+				fmt.Fprintf(w, "  cub kubara plan %s\n", opts.Out)
+			} else {
+				fmt.Fprintf(w, "\nNext\n  cp %s/.env.example %s/.env   # then fill in the values it asks for\n", opts.Out, opts.Out)
+				fmt.Fprintf(w, "  kubara --work-dir %s --config-file config.yaml --env-file .env generate --helm\n", opts.Out)
+				fmt.Fprintf(w, "  cub kubara plan %s\n", opts.Out)
+			}
 			return nil
 		},
 	}

@@ -1,7 +1,7 @@
 {
   "source": {
     "repository": "https://github.com/confighub/helm-expt",
-    "commit": "3e63edb91e5ae7e7d03fb53a0c21cca1bf64c64c",
+    "commit": "791f91ea538a2fc29b2acc4046879975b623347b",
     "site": "https://confighub.github.io/helm-expt/site/"
   },
   "charts": [
@@ -21,7 +21,7 @@
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 21,
           "listing": "https://confighub.github.io/helm-expt/site/listings/aqua-trivy-operator-0-32-1-no-crds.json"
         }
       ]
@@ -65,6 +65,27 @@
           "verdict": "flatten-with-routes",
           "objects": 52,
           "listing": "https://confighub.github.io/helm-expt/site/listings/argo-cd-argo-cd-10-2-1-no-crds.json"
+        }
+      ]
+    },
+    {
+      "name": "argo-cd/argo-cd",
+      "chart": "argo-cd",
+      "version": "10.20.0",
+      "repository": "https://argoproj.github.io/argo-helm",
+      "page": "https://confighub.github.io/helm-expt/site/charts/argo-cd-argo-cd-10-20-0.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "not-assessed",
+          "objects": 54,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/argo-cd-argo-cd-10-20-0-default.json"
+        },
+        {
+          "name": "no-crds",
+          "verdict": "not-assessed",
+          "objects": 51,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/argo-cd-argo-cd-10-20-0-no-crds.json"
         }
       ]
     },
@@ -147,7 +168,7 @@
         {
           "name": "no-crds",
           "verdict": "safe-to-flatten",
-          "objects": 0,
+          "objects": 6,
           "listing": "https://confighub.github.io/helm-expt/site/listings/argo-cd-argo-events-2-4-21-no-crds.json"
         }
       ]
@@ -168,7 +189,7 @@
         {
           "name": "no-crds",
           "verdict": "safe-to-flatten",
-          "objects": 0,
+          "objects": 9,
           "listing": "https://confighub.github.io/helm-expt/site/listings/argo-cd-argo-rollouts-2-40-9-no-crds.json"
         }
       ]
@@ -195,7 +216,7 @@
         {
           "name": "minimal-crds",
           "verdict": "flatten-with-routes",
-          "objects": 0,
+          "objects": 27,
           "listing": "https://confighub.github.io/helm-expt/site/listings/argo-cd-argo-workflows-1-0-14-minimal-crds.json"
         }
       ]
@@ -212,6 +233,21 @@
           "verdict": "flatten-with-routes",
           "objects": 11,
           "listing": "https://confighub.github.io/helm-expt/site/listings/argo-cd-argocd-image-updater-1-2-2-default.json"
+        }
+      ]
+    },
+    {
+      "name": "argo-cd/argocd-image-updater",
+      "chart": "argocd-image-updater",
+      "version": "1.5.0",
+      "repository": "https://argoproj.github.io/argo-helm",
+      "page": "https://confighub.github.io/helm-expt/site/charts/argo-cd-argocd-image-updater-1-5-0.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "not-assessed",
+          "objects": 11,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/argo-cd-argocd-image-updater-1-5-0-default.json"
         }
       ]
     },
@@ -252,7 +288,7 @@
         {
           "name": "no-crds",
           "verdict": "flatten-with-routes",
-          "objects": 0,
+          "objects": 37,
           "listing": "https://confighub.github.io/helm-expt/site/listings/autoscaler-vertical-pod-autoscaler-0-9-0-no-crds.json"
         }
       ]
@@ -323,6 +359,33 @@
     {
       "name": "aws-ebs-csi-driver/aws-ebs-csi-driver",
       "chart": "aws-ebs-csi-driver",
+      "version": "2.59.0",
+      "repository": "https://kubernetes-sigs.github.io/aws-ebs-csi-driver",
+      "page": "https://confighub.github.io/helm-expt/site/charts/aws-ebs-csi-driver-aws-ebs-csi-driver-2-59-0.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training-v0-20-0",
+          "verdict": "safe-to-flatten",
+          "objects": 19,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/aws-ebs-csi-driver-aws-ebs-csi-driver-2-59-0-aicr-eks-training-v0-20-0.json"
+        },
+        {
+          "name": "aicr-eks-training-v1-0-0",
+          "verdict": "safe-to-flatten",
+          "objects": 19,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/aws-ebs-csi-driver-aws-ebs-csi-driver-2-59-0-aicr-eks-training-v1-0-0.json"
+        },
+        {
+          "name": "default",
+          "verdict": "safe-to-flatten",
+          "objects": 19,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/aws-ebs-csi-driver-aws-ebs-csi-driver-2-59-0-default.json"
+        }
+      ]
+    },
+    {
+      "name": "aws-ebs-csi-driver/aws-ebs-csi-driver",
+      "chart": "aws-ebs-csi-driver",
       "version": "2.60.1",
       "repository": "https://kubernetes-sigs.github.io/aws-ebs-csi-driver",
       "page": "https://confighub.github.io/helm-expt/site/charts/aws-ebs-csi-driver-aws-ebs-csi-driver-2-60-1.html",
@@ -332,6 +395,21 @@
           "verdict": "safe-to-flatten",
           "objects": 19,
           "listing": "https://confighub.github.io/helm-expt/site/listings/aws-ebs-csi-driver-aws-ebs-csi-driver-2-60-1-default.json"
+        }
+      ]
+    },
+    {
+      "name": "aws-ebs-csi-driver/aws-ebs-csi-driver",
+      "chart": "aws-ebs-csi-driver",
+      "version": "2.68.1",
+      "repository": "https://kubernetes-sigs.github.io/aws-ebs-csi-driver",
+      "page": "https://confighub.github.io/helm-expt/site/charts/aws-ebs-csi-driver-aws-ebs-csi-driver-2-68-1.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "not-assessed",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/aws-ebs-csi-driver-aws-ebs-csi-driver-2-68-1-default.json"
         }
       ]
     },
@@ -378,7 +456,7 @@
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 15,
           "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-contour-21-1-4-no-crds.json"
         }
       ]
@@ -399,7 +477,7 @@
         {
           "name": "ha",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 21,
           "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-elasticsearch-22-1-6-ha.json"
         },
         {
@@ -422,6 +500,21 @@
           "verdict": "safe-to-flatten",
           "objects": 5,
           "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-memcached-8-5-5-default.json"
+        }
+      ]
+    },
+    {
+      "name": "bitnami/memcached",
+      "chart": "memcached",
+      "version": "8.8.8",
+      "repository": "https://charts.bitnami.com/bitnami",
+      "page": "https://confighub.github.io/helm-expt/site/charts/bitnami-memcached-8-8-8.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "not-assessed",
+          "objects": 5,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-memcached-8-8-8-default.json"
         }
       ]
     },
@@ -485,6 +578,27 @@
           "verdict": "unsafe-to-flatten",
           "objects": 8,
           "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-mongodb-19-1-0-static-passwords.json"
+        }
+      ]
+    },
+    {
+      "name": "bitnami/mongodb",
+      "chart": "mongodb",
+      "version": "20.0.23",
+      "repository": "https://charts.bitnami.com/bitnami",
+      "page": "https://confighub.github.io/helm-expt/site/charts/bitnami-mongodb-20-0-23.html",
+      "bases": [
+        {
+          "name": "existing-secret-replicaset",
+          "verdict": "not-assessed",
+          "objects": 10,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-mongodb-20-0-23-existing-secret-replicaset.json"
+        },
+        {
+          "name": "static-passwords",
+          "verdict": "not-assessed",
+          "objects": 8,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-mongodb-20-0-23-static-passwords.json"
         }
       ]
     },
@@ -573,6 +687,27 @@
       ]
     },
     {
+      "name": "bitnami/nginx",
+      "chart": "nginx",
+      "version": "25.2.19",
+      "repository": "https://charts.bitnami.com/bitnami",
+      "page": "https://confighub.github.io/helm-expt/site/charts/bitnami-nginx-25-2-19.html",
+      "bases": [
+        {
+          "name": "existing-tls-ingress",
+          "verdict": "not-assessed",
+          "objects": 6,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-nginx-25-2-19-existing-tls-ingress.json"
+        },
+        {
+          "name": "http-clusterip",
+          "verdict": "not-assessed",
+          "objects": 5,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-nginx-25-2-19-http-clusterip.json"
+        }
+      ]
+    },
+    {
       "name": "bitnami/opensearch",
       "chart": "opensearch",
       "version": "2.0.10",
@@ -588,7 +723,7 @@
         {
           "name": "ha",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 18,
           "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-opensearch-2-0-10-ha.json"
         },
         {
@@ -617,6 +752,27 @@
           "verdict": "unsafe-to-flatten",
           "objects": 5,
           "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-phpmyadmin-20-0-0-legacy.json"
+        }
+      ]
+    },
+    {
+      "name": "bitnami/postgresql",
+      "chart": "postgresql",
+      "version": "18.12.28",
+      "repository": "https://charts.bitnami.com/bitnami",
+      "page": "https://confighub.github.io/helm-expt/site/charts/bitnami-postgresql-18-12-28.html",
+      "bases": [
+        {
+          "name": "existing-secret",
+          "verdict": "not-assessed",
+          "objects": 6,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-postgresql-18-12-28-existing-secret.json"
+        },
+        {
+          "name": "static-passwords",
+          "verdict": "not-assessed",
+          "objects": 7,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-postgresql-18-12-28-static-passwords.json"
         }
       ]
     },
@@ -762,7 +918,7 @@
         {
           "name": "ha",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 10,
           "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-spark-10-0-3-ha.json"
         },
         {
@@ -789,7 +945,7 @@
         {
           "name": "ha",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 7,
           "listing": "https://confighub.github.io/helm-expt/site/listings/bitnami-zookeeper-13-8-7-ha.json"
         },
         {
@@ -816,7 +972,7 @@
         {
           "name": "no-crds",
           "verdict": "flatten-with-routes",
-          "objects": 0,
+          "objects": 11,
           "listing": "https://confighub.github.io/helm-expt/site/listings/cloudnative-pg-cloudnative-pg-0-28-2-no-crds.json"
         }
       ]
@@ -833,6 +989,21 @@
           "verdict": "flatten-with-routes",
           "objects": 22,
           "listing": "https://confighub.github.io/helm-expt/site/listings/cloudnative-pg-cloudnative-pg-0-29-0-default.json"
+        }
+      ]
+    },
+    {
+      "name": "cloudnative-pg/cloudnative-pg",
+      "chart": "cloudnative-pg",
+      "version": "0.29.2",
+      "repository": "https://cloudnative-pg.github.io/charts",
+      "page": "https://confighub.github.io/helm-expt/site/charts/cloudnative-pg-cloudnative-pg-0-29-2.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "not-assessed",
+          "objects": 22,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/cloudnative-pg-cloudnative-pg-0-29-2-default.json"
         }
       ]
     },
@@ -909,6 +1080,21 @@
       ]
     },
     {
+      "name": "coredns/coredns",
+      "chart": "coredns",
+      "version": "1.50.8",
+      "repository": "https://coredns.github.io/helm",
+      "page": "https://confighub.github.io/helm-expt/site/charts/coredns-coredns-1-50-8.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "not-assessed",
+          "objects": 6,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/coredns-coredns-1-50-8-default.json"
+        }
+      ]
+    },
+    {
       "name": "crossplane-stable/crossplane",
       "chart": "crossplane",
       "version": "2.3.1",
@@ -954,6 +1140,81 @@
       ]
     },
     {
+      "name": "dra-driver-nvidia/dra-driver-nvidia-gpu",
+      "chart": "dra-driver-nvidia-gpu",
+      "version": "0.4.1",
+      "repository": "oci://registry.k8s.io/dra-driver-nvidia/charts",
+      "page": "https://confighub.github.io/helm-expt/site/charts/dra-driver-nvidia-dra-driver-nvidia-gpu-0-4-1.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "flatten-with-routes",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/dra-driver-nvidia-dra-driver-nvidia-gpu-0-4-1-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/dra-driver-nvidia-dra-driver-nvidia-gpu-0-4-1-default.json"
+        },
+        {
+          "name": "gpu-resources",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/dra-driver-nvidia-dra-driver-nvidia-gpu-0-4-1-gpu-resources.json"
+        }
+      ]
+    },
+    {
+      "name": "dra-driver-nvidia/dra-driver-nvidia-gpu",
+      "chart": "dra-driver-nvidia-gpu",
+      "version": "0.5.0",
+      "repository": "oci://registry.k8s.io/dra-driver-nvidia/charts",
+      "page": "https://confighub.github.io/helm-expt/site/charts/dra-driver-nvidia-dra-driver-nvidia-gpu-0-5-0.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "flatten-with-routes",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/dra-driver-nvidia-dra-driver-nvidia-gpu-0-5-0-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/dra-driver-nvidia-dra-driver-nvidia-gpu-0-5-0-default.json"
+        },
+        {
+          "name": "gpu-resources",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/dra-driver-nvidia-dra-driver-nvidia-gpu-0-5-0-gpu-resources.json"
+        }
+      ]
+    },
+    {
+      "name": "eks/aws-efa-k8s-device-plugin",
+      "chart": "aws-efa-k8s-device-plugin",
+      "version": "0.5.29",
+      "repository": "https://aws.github.io/eks-charts",
+      "page": "https://confighub.github.io/helm-expt/site/charts/eks-aws-efa-k8s-device-plugin-v0-5-29.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "safe-to-flatten",
+          "objects": 1,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/eks-aws-efa-k8s-device-plugin-v0-5-29-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "safe-to-flatten",
+          "objects": 1,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/eks-aws-efa-k8s-device-plugin-v0-5-29-default.json"
+        }
+      ]
+    },
+    {
       "name": "elastic/eck-operator",
       "chart": "eck-operator",
       "version": "3.4.0",
@@ -969,13 +1230,13 @@
         {
           "name": "ha",
           "verdict": "flatten-with-routes",
-          "objects": 0,
+          "objects": 22,
           "listing": "https://confighub.github.io/helm-expt/site/listings/elastic-eck-operator-3-4-0-ha.json"
         },
         {
           "name": "no-crds",
           "verdict": "flatten-with-routes",
-          "objects": 0,
+          "objects": 10,
           "listing": "https://confighub.github.io/helm-expt/site/listings/elastic-eck-operator-3-4-0-no-crds.json"
         }
       ]
@@ -1032,7 +1293,7 @@
         {
           "name": "ha",
           "verdict": "safe-to-flatten",
-          "objects": 0,
+          "objects": 3,
           "listing": "https://confighub.github.io/helm-expt/site/listings/elastic-logstash-8-5-1-ha.json"
         }
       ]
@@ -1068,13 +1329,13 @@
         {
           "name": "dry-run-txt-registry",
           "verdict": "flatten-with-routes",
-          "objects": 0,
+          "objects": 4,
           "listing": "https://confighub.github.io/helm-expt/site/listings/external-dns-external-dns-1-21-1-dry-run-txt-registry.json"
         },
         {
           "name": "no-crds",
           "verdict": "safe-to-flatten",
-          "objects": 0,
+          "objects": 5,
           "listing": "https://confighub.github.io/helm-expt/site/listings/external-dns-external-dns-1-21-1-no-crds.json"
         }
       ]
@@ -1097,6 +1358,27 @@
           "verdict": "flatten-with-routes",
           "objects": 19,
           "listing": "https://confighub.github.io/helm-expt/site/listings/external-secrets-external-secrets-2-10-0-no-crds.json"
+        }
+      ]
+    },
+    {
+      "name": "external-secrets/external-secrets",
+      "chart": "external-secrets",
+      "version": "2.15.0",
+      "repository": "https://charts.external-secrets.io",
+      "page": "https://confighub.github.io/helm-expt/site/charts/external-secrets-external-secrets-2-15-0.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "not-assessed",
+          "objects": 49,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/external-secrets-external-secrets-2-15-0-default.json"
+        },
+        {
+          "name": "no-crds",
+          "verdict": "not-assessed",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/external-secrets-external-secrets-2-15-0-no-crds.json"
         }
       ]
     },
@@ -1194,7 +1476,7 @@
         {
           "name": "no-crds",
           "verdict": "not-assessed",
-          "objects": 0,
+          "objects": 26,
           "listing": "https://confighub.github.io/helm-expt/site/listings/fairwinds-stable-vpa-4-11-0-no-crds.json"
         }
       ]
@@ -1275,7 +1557,7 @@
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 13,
           "listing": "https://confighub.github.io/helm-expt/site/listings/gatekeeper-gatekeeper-3-22-2-no-crds.json"
         }
       ]
@@ -1341,7 +1623,7 @@
         {
           "name": "no-crds",
           "verdict": "safe-to-flatten",
-          "objects": 0,
+          "objects": 6,
           "listing": "https://confighub.github.io/helm-expt/site/listings/grafana-alloy-1-8-2-no-crds.json"
         }
       ]
@@ -1449,13 +1731,13 @@
         {
           "name": "ha",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 18,
           "listing": "https://confighub.github.io/helm-expt/site/listings/grafana-pyroscope-2-0-2-ha.json"
         },
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 17,
           "listing": "https://confighub.github.io/helm-expt/site/listings/grafana-pyroscope-2-0-2-no-crds.json"
         }
       ]
@@ -1476,7 +1758,7 @@
         {
           "name": "no-crds",
           "verdict": "flatten-with-routes",
-          "objects": 0,
+          "objects": 13,
           "listing": "https://confighub.github.io/helm-expt/site/listings/grafana-rollout-operator-0-49-0-no-crds.json"
         }
       ]
@@ -1554,7 +1836,7 @@
         {
           "name": "no-crds",
           "verdict": "safe-to-flatten",
-          "objects": 0,
+          "objects": 4,
           "listing": "https://confighub.github.io/helm-expt/site/listings/hashicorp-terraform-1-1-2-no-crds.json"
         }
       ]
@@ -1610,6 +1892,33 @@
           "verdict": "flatten-with-routes",
           "objects": 9,
           "listing": "https://confighub.github.io/helm-expt/site/listings/ingress-nginx-ingress-nginx-4-15-1-internal-clusterip.json"
+        }
+      ]
+    },
+    {
+      "name": "ingress-nginx/ingress-nginx",
+      "chart": "ingress-nginx",
+      "version": "4.15.1-r1",
+      "repository": "https://kubernetes.github.io/ingress-nginx",
+      "page": "https://confighub.github.io/helm-expt/site/charts/ingress-nginx-ingress-nginx-4-15-1-r1.html",
+      "bases": [
+        {
+          "name": "admission-disabled",
+          "verdict": "not-assessed",
+          "objects": 9,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/ingress-nginx-ingress-nginx-4-15-1-r1-admission-disabled.json"
+        },
+        {
+          "name": "default",
+          "verdict": "not-assessed",
+          "objects": 18,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/ingress-nginx-ingress-nginx-4-15-1-r1-default.json"
+        },
+        {
+          "name": "internal-clusterip",
+          "verdict": "not-assessed",
+          "objects": 9,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/ingress-nginx-ingress-nginx-4-15-1-r1-internal-clusterip.json"
         }
       ]
     },
@@ -1680,7 +1989,7 @@
         {
           "name": "no-crds",
           "verdict": "flatten-with-routes",
-          "objects": 0,
+          "objects": 10,
           "listing": "https://confighub.github.io/helm-expt/site/listings/jaegertracing-jaeger-operator-2-57-0-no-crds.json"
         }
       ]
@@ -1749,6 +2058,33 @@
       ]
     },
     {
+      "name": "jetstack/cert-manager",
+      "chart": "cert-manager",
+      "version": "1.21.3",
+      "repository": "https://charts.jetstack.io",
+      "page": "https://confighub.github.io/helm-expt/site/charts/jetstack-cert-manager-v1-21-3.html",
+      "bases": [
+        {
+          "name": "crds-enabled",
+          "verdict": "not-assessed",
+          "objects": 46,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/jetstack-cert-manager-v1-21-3-crds-enabled.json"
+        },
+        {
+          "name": "default",
+          "verdict": "not-assessed",
+          "objects": 46,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/jetstack-cert-manager-v1-21-3-default.json"
+        },
+        {
+          "name": "no-crds",
+          "verdict": "not-assessed",
+          "objects": 40,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/jetstack-cert-manager-v1-21-3-no-crds.json"
+        }
+      ]
+    },
+    {
       "name": "jetstack/cert-manager-csi-driver",
       "chart": "cert-manager-csi-driver",
       "version": "0.14.0",
@@ -1779,8 +2115,77 @@
         {
           "name": "no-crds",
           "verdict": "flatten-with-routes",
-          "objects": 0,
+          "objects": 13,
           "listing": "https://confighub.github.io/helm-expt/site/listings/jetstack-trust-manager-v0-22-1-no-crds.json"
+        }
+      ]
+    },
+    {
+      "name": "k8s-ephemeral-storage-metrics/k8s-ephemeral-storage-metrics",
+      "chart": "k8s-ephemeral-storage-metrics",
+      "version": "1.19.2",
+      "repository": "https://jmcgrath207.github.io/k8s-ephemeral-storage-metrics/chart",
+      "page": "https://confighub.github.io/helm-expt/site/charts/k8s-ephemeral-storage-metrics-k8s-ephemeral-storage-metrics-1-19-2.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training-v0-20-0",
+          "verdict": "safe-to-flatten",
+          "objects": 6,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/k8s-ephemeral-storage-metrics-k8s-ephemeral-storage-metrics-1-19-2-aicr-eks-training-v0-20-0.json"
+        },
+        {
+          "name": "aicr-eks-training-v1-0-0",
+          "verdict": "safe-to-flatten",
+          "objects": 6,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/k8s-ephemeral-storage-metrics-k8s-ephemeral-storage-metrics-1-19-2-aicr-eks-training-v1-0-0.json"
+        },
+        {
+          "name": "default",
+          "verdict": "safe-to-flatten",
+          "objects": 6,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/k8s-ephemeral-storage-metrics-k8s-ephemeral-storage-metrics-1-19-2-default.json"
+        }
+      ]
+    },
+    {
+      "name": "kai-scheduler/kai-scheduler",
+      "chart": "kai-scheduler",
+      "version": "0.14.1",
+      "repository": "oci://ghcr.io/kai-scheduler/kai-scheduler",
+      "page": "https://confighub.github.io/helm-expt/site/charts/kai-scheduler-kai-scheduler-v0-14-1.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "flatten-with-routes",
+          "objects": 37,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/kai-scheduler-kai-scheduler-v0-14-1-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 37,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/kai-scheduler-kai-scheduler-v0-14-1-default.json"
+        }
+      ]
+    },
+    {
+      "name": "kai-scheduler/kai-scheduler",
+      "chart": "kai-scheduler",
+      "version": "0.16.9",
+      "repository": "oci://ghcr.io/kai-scheduler/kai-scheduler",
+      "page": "https://confighub.github.io/helm-expt/site/charts/kai-scheduler-kai-scheduler-v0-16-9.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "flatten-with-routes",
+          "objects": 37,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/kai-scheduler-kai-scheduler-v0-16-9-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 37,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/kai-scheduler-kai-scheduler-v0-16-9-default.json"
         }
       ]
     },
@@ -1827,8 +2232,35 @@
         {
           "name": "no-crds",
           "verdict": "flatten-with-routes",
-          "objects": 0,
+          "objects": 23,
           "listing": "https://confighub.github.io/helm-expt/site/listings/kedacore-keda-2-19-0-no-crds.json"
+        }
+      ]
+    },
+    {
+      "name": "kubeflow/kubeflow-trainer",
+      "chart": "kubeflow-trainer",
+      "version": "2.2.0",
+      "repository": "oci://ghcr.io/kubeflow/charts",
+      "page": "https://confighub.github.io/helm-expt/site/charts/kubeflow-kubeflow-trainer-2-2-0.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training-v0-20-0",
+          "verdict": "flatten-with-routes",
+          "objects": 28,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/kubeflow-kubeflow-trainer-2-2-0-aicr-eks-training-v0-20-0.json"
+        },
+        {
+          "name": "aicr-eks-training-v1-0-0",
+          "verdict": "flatten-with-routes",
+          "objects": 28,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/kubeflow-kubeflow-trainer-2-2-0-aicr-eks-training-v1-0-0.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 28,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/kubeflow-kubeflow-trainer-2-2-0-default.json"
         }
       ]
     },
@@ -1848,7 +2280,7 @@
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 47,
           "listing": "https://confighub.github.io/helm-expt/site/listings/kyverno-kyverno-3-8-1-no-crds.json"
         }
       ]
@@ -2133,7 +2565,7 @@
         {
           "name": "no-crds",
           "verdict": "safe-to-flatten",
-          "objects": 0,
+          "objects": 4,
           "listing": "https://confighub.github.io/helm-expt/site/listings/nats-nack-0-34-0-no-crds.json"
         }
       ]
@@ -2154,7 +2586,7 @@
         {
           "name": "ha",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 7,
           "listing": "https://confighub.github.io/helm-expt/site/listings/nats-nats-2-14-0-ha.json"
         }
       ]
@@ -2196,6 +2628,318 @@
       ]
     },
     {
+      "name": "node-feature-discovery/node-feature-discovery",
+      "chart": "node-feature-discovery",
+      "version": "0.19.0",
+      "repository": "https://kubernetes-sigs.github.io/node-feature-discovery/charts",
+      "page": "https://confighub.github.io/helm-expt/site/charts/node-feature-discovery-node-feature-discovery-0-19-0.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training-v0-20-0",
+          "verdict": "flatten-with-routes",
+          "objects": 23,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/node-feature-discovery-node-feature-discovery-0-19-0-aicr-eks-training-v0-20-0.json"
+        },
+        {
+          "name": "aicr-eks-training-v1-0-0",
+          "verdict": "flatten-with-routes",
+          "objects": 23,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/node-feature-discovery-node-feature-discovery-0-19-0-aicr-eks-training-v1-0-0.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 17,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/node-feature-discovery-node-feature-discovery-0-19-0-default.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/cluster-readiness-engine",
+      "chart": "cluster-readiness-engine",
+      "version": "0.6.0",
+      "repository": "oci://ghcr.io/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-cluster-readiness-engine-v0-6-0.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 43,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-cluster-readiness-engine-v0-6-0-default.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/gpu-operator",
+      "chart": "gpu-operator",
+      "version": "25.10.1",
+      "repository": "https://helm.ngc.nvidia.com/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-gpu-operator-v25-10-1.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v25-10-1-default.json"
+        },
+        {
+          "name": "driver-580.126.20",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v25-10-1-driver-580-126-20.json"
+        },
+        {
+          "name": "driver-595.91.07",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v25-10-1-driver-595-91-07.json"
+        },
+        {
+          "name": "external-nfd",
+          "verdict": "flatten-with-routes",
+          "objects": 9,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v25-10-1-external-nfd.json"
+        },
+        {
+          "name": "preinstalled-driver",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v25-10-1-preinstalled-driver.json"
+        },
+        {
+          "name": "preinstalled-driver-and-toolkit",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v25-10-1-preinstalled-driver-and-toolkit.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/gpu-operator",
+      "chart": "gpu-operator",
+      "version": "26.3.2",
+      "repository": "https://helm.ngc.nvidia.com/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-gpu-operator-v26-3-2.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-2-default.json"
+        },
+        {
+          "name": "driver-580.105.08",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-2-driver-580-105-08.json"
+        },
+        {
+          "name": "driver-595.91.07",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-2-driver-595-91-07.json"
+        },
+        {
+          "name": "external-nfd",
+          "verdict": "flatten-with-routes",
+          "objects": 9,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-2-external-nfd.json"
+        },
+        {
+          "name": "preinstalled-driver",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-2-preinstalled-driver.json"
+        },
+        {
+          "name": "preinstalled-driver-and-toolkit",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-2-preinstalled-driver-and-toolkit.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/gpu-operator",
+      "chart": "gpu-operator",
+      "version": "26.3.3",
+      "repository": "https://helm.ngc.nvidia.com/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-gpu-operator-v26-3-3.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "flatten-with-routes",
+          "objects": 10,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-3-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-3-default.json"
+        },
+        {
+          "name": "driver-580.105.08",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-3-driver-580-105-08.json"
+        },
+        {
+          "name": "driver-595.91.07",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-3-driver-595-91-07.json"
+        },
+        {
+          "name": "external-nfd",
+          "verdict": "flatten-with-routes",
+          "objects": 9,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-3-external-nfd.json"
+        },
+        {
+          "name": "preinstalled-driver",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-3-preinstalled-driver.json"
+        },
+        {
+          "name": "preinstalled-driver-and-toolkit",
+          "verdict": "flatten-with-routes",
+          "objects": 24,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-3-3-preinstalled-driver-and-toolkit.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/gpu-operator",
+      "chart": "gpu-operator",
+      "version": "26.7.1",
+      "repository": "https://helm.ngc.nvidia.com/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-gpu-operator-v26-7-1.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "flatten-with-routes",
+          "objects": 13,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-7-1-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 27,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-7-1-default.json"
+        },
+        {
+          "name": "driver-580.105.08",
+          "verdict": "flatten-with-routes",
+          "objects": 27,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-7-1-driver-580-105-08.json"
+        },
+        {
+          "name": "driver-580.126.20",
+          "verdict": "flatten-with-routes",
+          "objects": 27,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-7-1-driver-580-126-20.json"
+        },
+        {
+          "name": "external-nfd",
+          "verdict": "flatten-with-routes",
+          "objects": 12,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-7-1-external-nfd.json"
+        },
+        {
+          "name": "preinstalled-driver",
+          "verdict": "flatten-with-routes",
+          "objects": 27,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-7-1-preinstalled-driver.json"
+        },
+        {
+          "name": "preinstalled-driver-and-toolkit",
+          "verdict": "flatten-with-routes",
+          "objects": 27,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-gpu-operator-v26-7-1-preinstalled-driver-and-toolkit.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/k8s-nim-operator",
+      "chart": "k8s-nim-operator",
+      "version": "3.1.0",
+      "repository": "https://helm.ngc.nvidia.com/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-k8s-nim-operator-3-1-0.html",
+      "bases": [
+        {
+          "name": "aicr-eks-inference",
+          "verdict": "flatten-with-routes",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-k8s-nim-operator-3-1-0-aicr-eks-inference.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 17,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-k8s-nim-operator-3-1-0-default.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/k8s-nim-operator",
+      "chart": "k8s-nim-operator",
+      "version": "3.1.2",
+      "repository": "https://helm.ngc.nvidia.com/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-k8s-nim-operator-3-1-2.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 17,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-k8s-nim-operator-3-1-2-default.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/nodewright",
+      "chart": "nodewright",
+      "version": "0.17.1",
+      "repository": "oci://ghcr.io/nvidia/nodewright/charts",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-nodewright-v0-17-1.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "flatten-with-routes",
+          "objects": 18,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nodewright-v0-17-1-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 18,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nodewright-v0-17-1-default.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/nodewright",
+      "chart": "nodewright",
+      "version": "0.19.0",
+      "repository": "oci://ghcr.io/nvidia/nodewright/charts",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-nodewright-v0-19-0.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "flatten-with-routes",
+          "objects": 20,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nodewright-v0-19-0-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 20,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nodewright-v0-19-0-default.json"
+        }
+      ]
+    },
+    {
       "name": "nvidia/nvidia-device-plugin",
       "chart": "nvidia-device-plugin",
       "version": "0.19.3",
@@ -2219,6 +2963,108 @@
           "verdict": "flatten-with-routes",
           "objects": 26,
           "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvidia-device-plugin-0-19-3-nfd-enabled.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/nvsentinel",
+      "chart": "nvsentinel",
+      "version": "1.20.0",
+      "repository": "oci://ghcr.io/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-nvsentinel-v1-20-0.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "safe-to-flatten",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-20-0-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "safe-to-flatten",
+          "objects": 22,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-20-0-default.json"
+        },
+        {
+          "name": "no-pod-monitor",
+          "verdict": "safe-to-flatten",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-20-0-no-pod-monitor.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/nvsentinel",
+      "chart": "nvsentinel",
+      "version": "1.25.0",
+      "repository": "oci://ghcr.io/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-nvsentinel-v1-25-0.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "safe-to-flatten",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-25-0-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "safe-to-flatten",
+          "objects": 22,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-25-0-default.json"
+        },
+        {
+          "name": "no-pod-monitor",
+          "verdict": "safe-to-flatten",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-25-0-no-pod-monitor.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/nvsentinel",
+      "chart": "nvsentinel",
+      "version": "1.26.0",
+      "repository": "oci://ghcr.io/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-nvsentinel-v1-26-0.html",
+      "bases": [
+        {
+          "name": "default",
+          "verdict": "safe-to-flatten",
+          "objects": 22,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-26-0-default.json"
+        },
+        {
+          "name": "no-pod-monitor",
+          "verdict": "safe-to-flatten",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-26-0-no-pod-monitor.json"
+        }
+      ]
+    },
+    {
+      "name": "nvidia/nvsentinel",
+      "chart": "nvsentinel",
+      "version": "1.9.0",
+      "repository": "oci://ghcr.io/nvidia",
+      "page": "https://confighub.github.io/helm-expt/site/charts/nvidia-nvsentinel-v1-9-0.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "safe-to-flatten",
+          "objects": 20,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-9-0-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "safe-to-flatten",
+          "objects": 21,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-9-0-default.json"
+        },
+        {
+          "name": "no-pod-monitor",
+          "verdict": "safe-to-flatten",
+          "objects": 20,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/nvidia-nvsentinel-v1-9-0-no-pod-monitor.json"
         }
       ]
     },
@@ -2253,7 +3099,7 @@
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 13,
           "listing": "https://confighub.github.io/helm-expt/site/listings/open-telemetry-opentelemetry-operator-0-114-0-no-crds.json"
         }
       ]
@@ -2289,7 +3135,7 @@
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 4,
           "listing": "https://confighub.github.io/helm-expt/site/listings/percona-pg-operator-3-0-0-no-crds.json"
         }
       ]
@@ -2310,7 +3156,7 @@
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 4,
           "listing": "https://confighub.github.io/helm-expt/site/listings/percona-psmdb-operator-1-22-0-no-crds.json"
         }
       ]
@@ -2346,7 +3192,7 @@
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 4,
           "listing": "https://confighub.github.io/helm-expt/site/listings/percona-pxc-operator-1-19-1-no-crds.json"
         }
       ]
@@ -2412,8 +3258,35 @@
         {
           "name": "ha",
           "verdict": "safe-to-flatten",
-          "objects": 0,
+          "objects": 5,
           "listing": "https://confighub.github.io/helm-expt/site/listings/prometheus-community-alertmanager-1-37-0-ha.json"
+        }
+      ]
+    },
+    {
+      "name": "prometheus-community/kube-prometheus-stack",
+      "chart": "kube-prometheus-stack",
+      "version": "84.4.0",
+      "repository": "https://prometheus-community.github.io/helm-charts",
+      "page": "https://confighub.github.io/helm-expt/site/charts/prometheus-community-kube-prometheus-stack-84-4-0.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training-v0-20-0",
+          "verdict": "flatten-with-routes",
+          "objects": 116,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/prometheus-community-kube-prometheus-stack-84-4-0-aicr-eks-training-v0-20-0.json"
+        },
+        {
+          "name": "aicr-eks-training-v1-0-0",
+          "verdict": "flatten-with-routes",
+          "objects": 116,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/prometheus-community-kube-prometheus-stack-84-4-0-aicr-eks-training-v1-0-0.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 126,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/prometheus-community-kube-prometheus-stack-84-4-0-default.json"
         }
       ]
     },
@@ -2711,6 +3584,27 @@
     {
       "name": "prometheus-community/prometheus-operator-crds",
       "chart": "prometheus-operator-crds",
+      "version": "28.0.1",
+      "repository": "https://prometheus-community.github.io/helm-charts",
+      "page": "https://confighub.github.io/helm-expt/site/charts/prometheus-community-prometheus-operator-crds-28-0-1.html",
+      "bases": [
+        {
+          "name": "aicr-eks-training",
+          "verdict": "flatten-with-routes",
+          "objects": 10,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/prometheus-community-prometheus-operator-crds-28-0-1-aicr-eks-training.json"
+        },
+        {
+          "name": "default",
+          "verdict": "flatten-with-routes",
+          "objects": 10,
+          "listing": "https://confighub.github.io/helm-expt/site/listings/prometheus-community-prometheus-operator-crds-28-0-1-default.json"
+        }
+      ]
+    },
+    {
+      "name": "prometheus-community/prometheus-operator-crds",
+      "chart": "prometheus-operator-crds",
       "version": "29.0.0",
       "repository": "https://prometheus-community.github.io/helm-charts",
       "page": "https://confighub.github.io/helm-expt/site/charts/prometheus-community-prometheus-operator-crds-29-0-0.html",
@@ -2799,7 +3693,7 @@
         {
           "name": "no-crds",
           "verdict": "not-assessed",
-          "objects": 0,
+          "objects": 10,
           "listing": "https://confighub.github.io/helm-expt/site/listings/sealed-secrets-sealed-secrets-2-18-6-no-crds.json"
         }
       ]
@@ -2892,7 +3786,7 @@
         {
           "name": "no-crds",
           "verdict": "safe-to-flatten",
-          "objects": 0,
+          "objects": 17,
           "listing": "https://confighub.github.io/helm-expt/site/listings/strimzi-strimzi-kafka-operator-1-0-0-no-crds.json"
         }
       ]
@@ -2913,7 +3807,7 @@
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 6,
           "listing": "https://confighub.github.io/helm-expt/site/listings/traefik-traefik-40-2-0-no-crds.json"
         }
       ]
@@ -2979,7 +3873,7 @@
         {
           "name": "no-crds",
           "verdict": "unsafe-to-flatten",
-          "objects": 0,
+          "objects": 10,
           "listing": "https://confighub.github.io/helm-expt/site/listings/velero-velero-12-0-1-no-crds.json"
         }
       ]

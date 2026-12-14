@@ -64,7 +64,13 @@ section "1. Kubara generates the platform from newer catalogs"
 run kubara --version
 run perl -pi -e "s#catalogs/bootstrap:[0-9.]+#catalogs/bootstrap:$BOOTSTRAP#; s#catalogs/general:[0-9.]+#catalogs/general:$GENERAL#" platform/config.yaml
 run grep -n 'catalogs/' platform/config.yaml
-(cd platform && kubara --work-dir . --config-file config.yaml --env-file .env generate --helm)
+kubara_ver=$(kubara --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1 || true)
+kubara_maj=${kubara_ver%%.*}; kubara_min=${kubara_ver#*.}
+if [ -n "$kubara_maj" ] && { [ "$kubara_maj" -gt 0 ] || [ "$kubara_min" -ge 19 ]; }; then
+  (cd platform && kubara --work-dir . --config-file config.yaml generate --helm)
+else
+  (cd platform && kubara --work-dir . --config-file config.yaml --env-file .env generate --helm)
+fi
 run git -C platform diff --stat
 git -C platform add -A
 run git -C platform -c user.name=kubara-lab -c user.email=lab@example.com commit -q -m "Kubara catalogs bootstrap $BOOTSTRAP and general $GENERAL"

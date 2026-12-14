@@ -44,4 +44,17 @@ func TestInitTakesOneHubAndWritesGitIgnore(t *testing.T) {
 	if !strings.Contains(out, "wrote "+filepath.Join(dir, ".gitignore")) {
 		t.Errorf("init does not say it wrote .gitignore:\n%s", out)
 	}
+	// Default catalog (2026.50.2 / Kubara v0.19.0) generates without --env-file.
+	if strings.Contains(out, "--env-file") || !strings.Contains(out, "kubara --work-dir "+dir+" --config-file config.yaml generate --helm") {
+		t.Errorf("default v0.19.0 init Next should omit --env-file:\n%s", out)
+	}
+	// Legacy catalogs keep the v0.15-v0.18 --env-file hint.
+	legacyDir := filepath.Join(t.TempDir(), "legacy")
+	legacyOut, err := runRoot(t, "init", "--out", legacyDir, "--catalog-version", "3.0.0", "--hub", "a:dev", "--spoke", "b:prod", "--services", "cert-manager")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(legacyOut, "--env-file .env generate --helm") {
+		t.Errorf("legacy 3.0.0 init Next should keep --env-file:\n%s", legacyOut)
+	}
 }

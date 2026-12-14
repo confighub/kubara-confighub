@@ -3,6 +3,7 @@ package apply
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -86,5 +87,93 @@ deployments                       deploy       apps/v1                          
 		if !strings.Contains(got, want) {
 			t.Errorf("parsed APIs lack %s: %s", want, got)
 		}
+	}
+}
+
+// Kubara v0.19.0 PlatformSetup (kubara.io/v1alpha7) and its hub bootstrap
+// service cluster-credential-rotator render through the same pipeline.
+func TestKubaraRendererHandlesPlatformSetupAndCredentialRotator(t *testing.T) {
+	if _, err := exec.LookPath("helm"); err != nil {
+		t.Skip("helm is not installed")
+	}
+	work := filepath.Join(t.TempDir(), "platform")
+	if _, err := copyTree("testdata/kubara-render", work); err != nil {
+		t.Fatal(err)
+	}
+	cfg := `apiVersion: kubara.io/v1alpha7
+kind: PlatformSetup
+metadata:
+  name: platform
+spec:
+  bootstrapCatalog: oci://ghcr.io/kubara-io/catalogs/bootstrap:2026.50.2
+  gitops:
+    engine: argocd
+    selfManaged: enabled
+    clusterSecrets:
+      provider: auto-rotator
+  hub:
+    name: hub
+    stage: dev
+    dnsName: hub.traefik.me
+    catalogs: [oci://ghcr.io/kubara-io/catalogs/general:2026.50.2]
+    services: {web: {status: enabled}}
+  spokes:
+    - name: spoke
+      stage: prod
+      dnsName: spoke.traefik.me
+      catalogs: [oci://ghcr.io/kubara-io/catalogs/general:2026.50.2]
+      services: {web: {status: enabled}}
+`
+	if err := os.WriteFile(filepath.Join(work, "config.yaml"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Add cluster-credential-rotator to the hub's argo-cd ApplicationSets and wrapper charts.
+	rotatorChart := filepath.Join(work, "platform-components", "helm", "cluster-credential-rotator")
+	if err := os.MkdirAll(filepath.Join(rotatorChart, "templates"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(rotatorChart, "Chart.yaml"), []byte("apiVersion: v2\nname: cluster-credential-rotator\nversion: 1.0.0\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(rotatorChart, "templates", "cronjob.yaml"), []byte("apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: cluster-credential-rotator\n  namespace: {{ .Release.Namespace }}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	argoValsPath := filepath.Join(work, "platform-configs", "hub", "helm", "argo-cd", "values.generated.yaml")
+	argoVals, err := os.ReadFile(argoValsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rotatorApp := "\n        cluster-credential-rotator:\n          name: cluster-credential-rotator\n          path: cluster-credential-rotator\n          namespace: kubara-system\n"
+	if err := os.WriteFile(argoValsPath, append(argoVals, []byte(rotatorApp)...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	hubOut := t.TempDir()
+	hubRenders, err := KubaraRenderer(work, "hub", hubOut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rotPath, ok := hubRenders["cluster-credential-rotator"]
+	if !ok {
+		t.Fatalf("hub renders = %v, want cluster-credential-rotator", hubRenders)
+	}
+	rotBody, err := os.ReadFile(rotPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(rotBody), "kind: CronJob") || !strings.Contains(string(rotBody), "namespace: kubara-system") {
+		t.Errorf("cluster-credential-rotator render:\n%s", rotBody)
+	}
+
+	spokeOut := t.TempDir()
+	spokeRenders, err := KubaraRenderer(work, "spoke", spokeOut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, hasRotator := spokeRenders["cluster-credential-rotator"]; hasRotator {
+		t.Fatalf("spoke should not render hub-only cluster-credential-rotator: %v", spokeRenders)
+	}
+	if _, hasWeb := spokeRenders["web"]; !hasWeb {
+		t.Fatalf("spoke renders lack web: %v", spokeRenders)
 	}
 }

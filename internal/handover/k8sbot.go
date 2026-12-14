@@ -12,7 +12,7 @@ import "fmt"
 // k8sbot was called argobot. cub kubara 0.5 and earlier installed argobot;
 // handover.sh removes it from the hub before it installs k8sbot, and handback.sh
 // removes either.
-const K8sbotImage = "ghcr.io/confighub/k8sbot:v0.2.14"
+const K8sbotImage = "ghcr.io/confighub/k8sbot:v0.2.18"
 
 // MinimumCub is the first cub, and the ConfigHub release it goes with, that
 // has service accounts.
