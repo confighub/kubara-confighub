@@ -31,7 +31,12 @@ accounts, then the reinstall case and handback.sh. The
 hub.confighub.com on ConfigHub v0.11.33, with `cub kubara` 0.6.0 and k8sbot,
 argobot's new name. It ran with `CONFIGHUB_AGENT` set, as an agent runs it.
 It then moves a hub from argobot v0.2.3 to k8sbot by running `handover.sh`
-again, and hands the hub back to Git.
+again, and hands the hub back to Git. The
+[run of 2026-12-14](run-v019-2026-12-14.log) is the whole story against
+hub.confighub.com on ConfigHub v0.11.41 with Kubara v0.19.0 (`PlatformSetup`
+`kubara.io/v1alpha7`, `2026.50.2` catalogs, `cluster-credential-rotator` spoke
+onboarding), `cub kubara` 0.7.0 and `k8sbot` v0.2.18, with `CONFIGHUB_AGENT`
+set, through `handback.sh`.
 
 
 ## What you need
@@ -41,7 +46,7 @@ again, and hands the hub back to Git.
   checks and restart, which slows every sync.
 - `kind`, `kubectl`, `helm`, `git` and `jq`. The recorded runs used kind
   v0.31.0 with Kubernetes v1.35.0.
-- [Kubara](https://github.com/kubara-io/kubara) v0.15 or newer. The recorded live runs used v0.15.0 and v0.16.0; `up.sh`, `upgrade.sh` and `rebootstrap.sh` also support v0.19.0 (`PlatformSetup` `kubara.io/v1alpha7`, `2026.50.2` catalogs, no `--env-file`, and `cluster-credential-rotator` spoke onboarding).
+- [Kubara](https://github.com/kubara-io/kubara) v0.15 or newer. The recorded live runs used v0.15.0, v0.16.0 and v0.19.0; `up.sh`, `upgrade.sh` and `rebootstrap.sh` support both v0.15–v0.18 and v0.19+ (`PlatformSetup` `kubara.io/v1alpha7`, `2026.50.2` catalogs, zero-secret generation without `--env-file`, and `cluster-credential-rotator` spoke onboarding).
 - The `cub` CLI, v0.10 or newer, and the plugin 0.6.0 or newer:
   `cub plugin install confighub/kubara-confighub`. It needs ConfigHub v0.10 or
   newer too, as hub.confighub.com is, and `openssl` beside `jq`. On ConfigHub
