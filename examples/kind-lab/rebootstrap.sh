@@ -58,7 +58,13 @@ echo
 echo "metrics-server runs $released replicas on $HUB and $(replicas "$SPOKE_CONTEXT") on $SPOKE, as ConfigHub released; Git holds the chart's default, 1."
 
 section "2. Kubara's bootstrap on the hub, again"
-(cd platform && run kubara --work-dir . --config-file config.yaml --env-file .env --kubeconfig ../hub.kubeconfig bootstrap "$HUB" --timeout 10m)
+kubara_ver=$(kubara --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1 || true)
+kubara_maj=${kubara_ver%%.*}; kubara_min=${kubara_ver#*.}
+if [ -n "$kubara_maj" ] && { [ "$kubara_maj" -gt 0 ] || [ "$kubara_min" -ge 19 ]; }; then
+  (cd platform && run kubara --work-dir . --config-file config.yaml --kubeconfig ../hub.kubeconfig bootstrap "$HUB" --timeout 10m)
+else
+  (cd platform && run kubara --work-dir . --config-file config.yaml --env-file .env --kubeconfig ../hub.kubeconfig bootstrap "$HUB" --timeout 10m)
+fi
 
 section "3. After: what bootstrap changed"
 appsets

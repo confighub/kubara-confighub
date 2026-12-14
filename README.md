@@ -133,12 +133,16 @@ cub kubara services
 cub kubara init --out my-platform --hub hub:dev --spoke spoke:prod \
   --services cert-manager,metrics-server,traefik \
   --repository https://github.com/acme/platform.git
-cp my-platform/.env.example my-platform/.env     # then fill it in
-kubara --work-dir my-platform --config-file config.yaml --env-file .env generate --helm
+kubara --work-dir my-platform --config-file config.yaml generate --helm
 ```
 
-`init` writes Kubara's own `config.yaml` and nothing else Kubara needs. From
-here the platform is an ordinary Kubara platform.
+`init` writes Kubara's own `config.yaml` (`PlatformSetup`, `kubara.io/v1alpha7`
+for Kubara v0.19.0+ and `2026.50.2` catalogs, or `v1alpha4` when you pass an
+older `--catalog-version` such as `3.0.0` or `5.1.0`) and nothing else Kubara
+needs. From here the platform is an ordinary Kubara platform. On Kubara v0.19.0,
+`kubara generate` reads no `.env` file and no environment variables; `.env` is
+optional and used only for `kubara bootstrap` credentials (`GITOPS_*`,
+`ARGOCD_PASSWORD`).
 
 ### 3. Put the platform into ConfigHub
 
@@ -333,8 +337,13 @@ and what it printed. The plugin's tests run offline with `go test ./...`.
 
 ## Status
 
-`cub kubara` is tested on kind with Kubara v0.15.0 and v0.16.0, the 3.0.0
-and 5.x catalogs, and Argo CD 3.5.2. It has not run on a production platform
-yet. Read its [known limits](docs/user/cub-kubara.md#known-limits) before you
+`cub kubara` supports Kubara v0.19.0 (`PlatformSetup` `kubara.io/v1alpha7`,
+`2026.50.2` catalogs, `cluster-credential-rotator`, and secret-free
+`kubara generate`) as well as legacy v0.15–v0.18 configs (`v1alpha4`–`v1alpha6`
+and `1.1.0`/`3.0.0`/`5.x` catalogs), and installs `k8sbot` `v0.2.18`. Live kind
+lab runs have been recorded with Kubara v0.15.0 and v0.16.0, the 3.0.0 and 5.x
+catalogs, and Argo CD 3.5.2 (v0.19.0 support is verified by offline unit and
+render tests; a live v0.19.0 kind-lab run is pending). It has not run on a
+production platform yet. Read its [known limits](docs/user/cub-kubara.md#known-limits) before you
 use it on a real hub. We would like to hear from anyone who runs Kubara about
 what it gets wrong about their platform.

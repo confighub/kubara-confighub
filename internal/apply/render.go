@@ -206,9 +206,12 @@ func RenderCluster(kubaraDir, cluster string, caps Capabilities) ([]ServiceRende
 	var services []string
 	if cl.Type == "hub" {
 		services = append(services, "argo-cd")
+		if _, ok := byPath["cluster-credential-rotator"]; ok {
+			services = append(services, "cluster-credential-rotator")
+		}
 	}
 	for _, name := range cl.Enabled() {
-		if name != "argo-cd" && name != bootstrapCRDs {
+		if name != "argo-cd" && name != bootstrapCRDs && name != "cluster-credential-rotator" {
 			services = append(services, name)
 		}
 	}

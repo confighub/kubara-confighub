@@ -14,11 +14,32 @@ import (
 	"github.com/confighub/kubara-confighub/internal/catalog"
 )
 
-// Config is the part of Kubara's config.yaml (v1alpha4) that cub kubara reads.
+// Config is the part of Kubara's config.yaml that cub kubara reads:
+// legacy v1alpha4-v1alpha6 configs (top-level clusters[]) and Kubara v0.19.0+
+// PlatformSetup resources (kubara.io/v1alpha7 with spec.gitops, spec.hub and
+// spec.spokes). Both normalize into Clusters with Type set to "hub" or "spoke".
 type Config struct {
+	APIVersion       string    `yaml:"apiVersion"`
+	Kind             string    `yaml:"kind"`
 	Version          string    `yaml:"version"`
 	BootstrapCatalog string    `yaml:"bootstrapCatalog"`
+	GitOps           *GitOps   `yaml:"gitops"`
 	Clusters         []Cluster `yaml:"clusters"`
+}
+
+// GitOps is the top-level gitops section of Kubara v0.19.0+ PlatformSetup configs.
+type GitOps struct {
+	Engine         string `yaml:"engine"`
+	SelfManaged    string `yaml:"selfManaged"`
+	ClusterSecrets struct {
+		Provider string `yaml:"provider"`
+	} `yaml:"clusterSecrets"`
+}
+
+// IsPlatformSetup reports whether the config uses Kubara's declarative
+// PlatformSetup CRD format (v0.19.0+, kubara.io/v1alpha7).
+func (c Config) IsPlatformSetup() bool {
+	return c.Kind == "PlatformSetup" || strings.HasPrefix(c.APIVersion, "kubara.io/")
 }
 
 type Cluster struct {
@@ -35,6 +56,74 @@ type Cluster struct {
 
 type ServiceConfig struct {
 	Status string `yaml:"status"`
+}
+
+type rawConfig struct {
+	APIVersion       string    `yaml:"apiVersion"`
+	Kind             string    `yaml:"kind"`
+	Version          string    `yaml:"version"`
+	BootstrapCatalog string    `yaml:"bootstrapCatalog"`
+	GitOps           *GitOps   `yaml:"gitops"`
+	Hub              *Cluster  `yaml:"hub"`
+	Spokes           []Cluster `yaml:"spokes"`
+	Clusters         []Cluster `yaml:"clusters"`
+	Spec             *rawSpec  `yaml:"spec"`
+}
+
+type rawSpec struct {
+	BootstrapCatalog string    `yaml:"bootstrapCatalog"`
+	GitOps           *GitOps   `yaml:"gitops"`
+	Hub              *Cluster  `yaml:"hub"`
+	Spokes           []Cluster `yaml:"spokes"`
+	Clusters         []Cluster `yaml:"clusters"`
+}
+
+func (r rawConfig) normalize() Config {
+	c := Config{
+		APIVersion:       r.APIVersion,
+		Kind:             r.Kind,
+		Version:          r.Version,
+		BootstrapCatalog: r.BootstrapCatalog,
+		GitOps:           r.GitOps,
+	}
+	hub, spokes, clusters := r.Hub, r.Spokes, r.Clusters
+	if r.Spec != nil {
+		if c.Version == "" && r.APIVersion != "" {
+			if _, v, ok := strings.Cut(r.APIVersion, "/"); ok {
+				c.Version = v
+			} else {
+				c.Version = r.APIVersion
+			}
+		}
+		if r.Spec.BootstrapCatalog != "" {
+			c.BootstrapCatalog = r.Spec.BootstrapCatalog
+		}
+		if r.Spec.GitOps != nil {
+			c.GitOps = r.Spec.GitOps
+		}
+		hub, spokes, clusters = r.Spec.Hub, r.Spec.Spokes, r.Spec.Clusters
+	}
+	if hub != nil && hub.Name != "" {
+		h := *hub
+		h.Type = "hub"
+		if c.GitOps != nil && h.ArgoCD.SelfManaged == "" {
+			if c.GitOps.SelfManaged != "" {
+				h.ArgoCD.SelfManaged = c.GitOps.SelfManaged
+			} else {
+				h.ArgoCD.SelfManaged = "enabled"
+			}
+		}
+		c.Clusters = append(c.Clusters, h)
+	}
+	for _, s := range spokes {
+		s.Type = "spoke"
+		if s.ArgoCD.SelfManaged == "" {
+			s.ArgoCD.SelfManaged = "disabled"
+		}
+		c.Clusters = append(c.Clusters, s)
+	}
+	c.Clusters = append(c.Clusters, clusters...)
+	return c
 }
 
 // Enabled lists the services a cluster turns on, sorted.
@@ -75,9 +164,11 @@ func Load(path string) (Platform, error) {
 	if err != nil {
 		return p, fmt.Errorf("no Kubara config: %w", err)
 	}
-	if err := yaml.Unmarshal(b, &p.Config); err != nil {
+	var raw rawConfig
+	if err := yaml.Unmarshal(b, &raw); err != nil {
 		return p, fmt.Errorf("%s: %w", configPath, err)
 	}
+	p.Config = raw.normalize()
 	if len(p.Config.Clusters) == 0 {
 		return p, fmt.Errorf("%s names no clusters; is it a Kubara config.yaml?", configPath)
 	}

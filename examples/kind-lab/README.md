@@ -41,7 +41,7 @@ again, and hands the hub back to Git.
   checks and restart, which slows every sync.
 - `kind`, `kubectl`, `helm`, `git` and `jq`. The recorded runs used kind
   v0.31.0 with Kubernetes v1.35.0.
-- [Kubara](https://github.com/kubara-io/kubara) v0.15 or newer. The lab has run on v0.15.0 and v0.16.0.
+- [Kubara](https://github.com/kubara-io/kubara) v0.15 or newer. The recorded live runs used v0.15.0 and v0.16.0; `up.sh`, `upgrade.sh` and `rebootstrap.sh` also support v0.19.0 (`PlatformSetup` `kubara.io/v1alpha7`, `2026.50.2` catalogs, no `--env-file`, and `cluster-credential-rotator` spoke onboarding).
 - The `cub` CLI, v0.10 or newer, and the plugin 0.6.0 or newer:
   `cub plugin install confighub/kubara-confighub`. It needs ConfigHub v0.10 or
   newer too, as hub.confighub.com is, and `openssl` beside `jq`. On ConfigHub
@@ -66,10 +66,13 @@ Two steps stand in for things a real platform has.
 - **The Git server.** A real platform reads from GitHub or GitLab. The lab
   serves the repository from inside the hub, so it needs no account and no
   network access to your Git host.
-- **The spoke's registration.** Kubara registers a spoke with an
-  ExternalSecret, which reads the spoke's kubeconfig from your secret store.
-  The lab has no secret store, so `up.sh` writes the Secret that ExternalSecret
-  would, with the same name and labels.
+- **The spoke's registration.** On Kubara v0.19.0+, `up.sh` uses Kubara's
+  `cluster-credential-rotator`: it applies `bootstrap-crds` to the spoke with
+  `spoke.kubeconfig` and seeds `kubara-system/<spoke>-cluster-secret` with
+  `spoke.internal.kubeconfig` so the rotator creates `kubara-agent`, mints a
+  short-lived token and projects the Argo CD cluster Secret. On Kubara
+  v0.15–v0.18, which uses an ExternalSecret instead, `up.sh` writes the Secret
+  that ExternalSecret would, with the same name and labels.
 
 Everything else is Kubara's own: its `config.yaml`, its generated charts, its
 bootstrap, its AppProject and its ApplicationSets.

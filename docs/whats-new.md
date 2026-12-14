@@ -5,6 +5,43 @@ ConfigHub, without changing how Kubara works. Each Kubara component gets a base,
 gets a variant, and after handover Kubara's hub delivers only what each
 stage approved. The [guide](user/cub-kubara.md) is the full walkthrough.
 
+## 0.7.0 (unreleased)
+
+**Kubara v0.19.0 support and k8sbot v0.2.18.**
+
+What changed:
+
+- **Declarative `PlatformSetup` (`kubara.io/v1alpha7`).** `platform.Load` now
+  reads Kubara v0.19.0's CRD configuration (`spec.bootstrapCatalog`,
+  `spec.gitops`, `spec.hub`, `spec.spokes[]`) alongside legacy `v1alpha4`–`v1alpha6`
+  `clusters[]` configs. `plan.Build` accepts `v1alpha4`–`v1alpha7`, checks
+  `spec.gitops.engine` (`argocd`), and uses `gitops.selfManaged` on
+  `PlatformSetup` hubs.
+- **Kubara `2026.50.2` CalVer catalogs embedded and made the default.**
+  `bootstrap-v2026.50.2` (3 services, adding `cluster-credential-rotator` on the
+  hub) and `general-v2026.50.2` (17 services) are now snapshotted in
+  `internal/catalog/data/` and included in `tools/snapshot`.
+- **Hub `cluster-credential-rotator` rendered automatically.** `RenderCluster`
+  now renders `cluster-credential-rotator` on the hub whenever the hub's
+  `argo-cd` values include it in `bootstrapValues.applicationSets`, keeping
+  `plan`, `render`, `apply`, `handover` and `check` aligned on Kubara v0.19.0.
+- **`cub kubara init` targets Kubara v0.19.0 by default.** With the default
+  `2026.50.2` catalog, `init` writes `PlatformSetup` (`kubara.io/v1alpha7`) with
+  `clusterSecrets.provider: auto-rotator`, `networking.ingress.className: traefik`,
+  and canonical `GITOPS_*` + `ARGOCD_PASSWORD` keys in `.env.example`, and omits
+  the removed `--env-file` flag from its `Next` commands. Passing
+  `--catalog-version 1.1.0`, `3.0.0`, or `5.1.0` keeps the legacy `v1alpha4`
+  output for Kubara v0.15–v0.18.
+- **k8sbot v0.2.18.** `handover.sh` now installs `ghcr.io/confighub/k8sbot:v0.2.18`
+  (up from `v0.2.14`), keeping `OBSERVE_CONFIG_FILE` and `CONFIGHUB_TARGET` unset
+  so hourly-rotated spoke cluster Secrets are never observed back into ConfigHub.
+- **Kind lab updated for Kubara v0.19.0.** `up.sh`, `upgrade.sh`, and
+  `rebootstrap.sh` detect Kubara v0.19+ to drop `--env-file` and onboard the
+  spoke through `cluster-credential-rotator`, while keeping the v0.15–v0.18 path.
+
+Verified offline with `go vet ./...`, `go test ./...`, `gofmt`, and CI metadata
+checks; a live kind-lab run against Kubara v0.19.0 is pending.
+
 ## 0.6.0, 2026-12-08
 
 **Upgrade now if you use hub.confighub.com, or any ConfigHub from v0.10 on.**

@@ -99,6 +99,84 @@ func TestWriteCatalog5(t *testing.T) {
 	}
 }
 
+// Kubara v0.19.0+ (CalVer 2026.x catalogs): writes a validated PlatformSetup
+// resource (kubara.io/v1alpha7) with top-level spec.gitops, spec.hub and
+// spec.spokes, and GITOPS_* bootstrap credentials in .env.example.
+func TestWritePlatformSetup2026(t *testing.T) {
+	o := opts(t.TempDir())
+	o.CatalogVersion = "2026.50.2"
+	res, err := Write(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Skipped) != 1 || !strings.Contains(res.Skipped[0], "homer-dashboard on edge-prod") {
+		t.Fatalf("skipped = %v", res.Skipped)
+	}
+	rawCfg, err := os.ReadFile(filepath.Join(o.Out, "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(rawCfg)
+	for _, want := range []string{
+		"apiVersion: kubara.io/v1alpha7",
+		"kind: PlatformSetup",
+		"bootstrapCatalog: oci://ghcr.io/kubara-io/catalogs/bootstrap:2026.50.2",
+		"engine: argocd",
+		"selfManaged: enabled",
+		"authMode: https",
+		"provider: auto-rotator",
+		"hub:",
+		"spokes:",
+		"className: traefik",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("PlatformSetup config.yaml lacks %q:\n%s", want, s)
+		}
+	}
+	// RejectUnknown in Kubara v0.19.0 refuses legacy top-level or per-cluster keys.
+	for _, bad := range []string{"\nclusters:", "\n    type:", "\n  type: hub", "ingressClassName:", "argocd:"} {
+		if strings.Contains(s, bad) {
+			t.Errorf("PlatformSetup config.yaml still contains legacy field %q:\n%s", bad, s)
+		}
+	}
+	p, err := platform.Load(o.Out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Config.IsPlatformSetup() || p.Config.Version != "v1alpha7" {
+		t.Fatalf("loaded header = apiVersion %q kind %q version %q", p.Config.APIVersion, p.Config.Kind, p.Config.Version)
+	}
+	if len(p.Config.Clusters) != 2 || p.Config.Clusters[0].Type != "hub" || p.Config.Clusters[1].Type != "spoke" {
+		t.Fatalf("clusters = %+v", p.Config.Clusters)
+	}
+	if got := strings.Join(p.Config.Clusters[1].Enabled(), ","); got != "cert-manager,traefik" {
+		t.Fatalf("spoke services = %s", got)
+	}
+	env, _ := os.ReadFile(filepath.Join(o.Out, ".env.example"))
+	for _, want := range []string{"ARGOCD_PASSWORD=", "GITOPS_USERNAME=", "GITOPS_PASSWORD="} {
+		if !strings.Contains(string(env), want) {
+			t.Errorf(".env.example lacks %q:\n%s", want, env)
+		}
+	}
+	for _, bad := range []string{"PROJECT_NAME=", "ARGOCD_WIZARD_ACCOUNT_PASSWORD=", "ARGOCD_GIT_PAT_OR_PASSWORD="} {
+		if strings.Contains(string(env), bad) {
+			t.Errorf(".env.example still has legacy %q:\n%s", bad, env)
+		}
+	}
+
+	// SSH repository URLs set authMode: ssh.
+	oSSH := opts(t.TempDir())
+	oSSH.CatalogVersion = "2026.50.2"
+	oSSH.Repository = "git@github.com:example/platform.git"
+	if _, err := Write(oSSH); err != nil {
+		t.Fatal(err)
+	}
+	sshCfg, _ := os.ReadFile(filepath.Join(oSSH.Out, "config.yaml"))
+	if !strings.Contains(string(sshCfg), "authMode: ssh") {
+		t.Errorf("SSH repo did not set authMode: ssh:\n%s", sshCfg)
+	}
+}
+
 func TestWriteWritesAGitIgnore(t *testing.T) {
 	dir := t.TempDir()
 	res, err := Write(opts(dir))
